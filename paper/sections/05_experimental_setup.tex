@@ -1,59 +1,18 @@
 \section{Experimental Design}
 \label{sec:setup}
 
-\subsection{Frozen Protocols and Claim Boundary}
+\subsection{Frozen Development Comparisons}
 
-We froze the diagnostic configuration on 4 November 2026. It records the data and model revisions, claim-group seeds, retrieval depths, scorer and calibration candidates, selector grids, and statistical procedures. We froze the bounded retrieval repair, completeness-aware switch, and stronger verifier on 9 November 2026 before examining their results. The experiment ledger records changes and failed runs.
+We froze MOCHEG's diagnostic configuration before the bounded retrieval repair, switch, and verifier evaluation. Earlier development used its validation split. For AVerImaTeC, we committed the train-only manifest and input hashes before preparing development data, then ran one locked comparison on all 152 claims. Each seed (13, 37, 73, 101, 137) assigns external training claims to fitting (55\%), calibration (15\%), model selection (15\%), and internal holdout (15\%). Both formal test splits remain sealed. Online Resource~1 records the freezes, search settings, diagnostic perturbations, and run environment.
 
-The AVerImaTeC implementation and five-seed train-only manifest were committed before preparing development data. The manifest records hashes for the code, configuration, and training inputs. The runner checks the split and artifact identities. On 12 November 2026, one locked evaluation compared the frozen policies across all 152 development claims.
+\subsection{Prespecified Comparisons}
 
-The MOCHEG validation split released earlier in the project has been used and is not new validation evidence. The execution path has no formal-test annotations and they are sealed. There is no automatic approval of a formal-test-run based on the validation outcome.
+The primary outcome is mean claim-level exact evidence F1. We average paired differences over five partitions within claim and use 10,000 claim-level bootstrap draws. On MOCHEG, switch superiority over thresholding requires an F1 gain of at least 0.010, a positive paired 95\% lower bound, positive effects for all partitions, and a set no larger than thresholding. The $-0.010$ verifier macro-F1 non-inferiority margin applies to the aggregate and each seed.
 
-\subsection{Independent External Protocol}
+AVerImaTeC evaluates four contrasts (Table~\ref{tab:external-decisions}) using Bonferroni-adjusted intervals and Holm-adjusted two-sided $p$-values. Threshold superiority, switch superiority, and calibration benefit require a gain of at least 0.010 and a positive adjusted lower bound. The switch must also improve in each seed, return no more items than thresholding, and clear the aggregate verifier margin of $-0.010$ macro-F1. Expected-F1 must clear a $-0.010$ evidence-F1 margin and return at least 15\% fewer items than thresholding.
 
-For seeds 13, 37, 73, 101 and 137, the claim sizes for AVerImaTeC training are deterministically partitioned as 55\% fit, 15\% calibration, 15\% model selection and 15\% internal holdout. The locked development run is run on the same candidates and membership scores for the train-selected fixed top-$k$, calibrated thresholding, calibrated expected-F1, uncalibrated expected-F1 and the completeness-aware switch. All development results do not affect the retrieval, fitting, calibration, packet width and policy parameters.
+\subsection{Semantic Evaluation}
 
-The four comparisons of claim are a multiplicity family: threshold minus fixed, expected-F1 minus threshold, calibrated minus uncalibrated expected-F1 and switch minus threshold. They both utilize 10,000 bootstrap draws, Bonferroni simultaneous intervals and Holm adjusted two-sided values. For an effect to be considered superior, the Threshold value must be $\geq +0.010$ and have a positive Adjusted lower bound. Expected-F1 must return at least 15\% fewer items and be at least $-0.010$ non-inferior. Switch superiority also demands that each of the seed effects is positive and that there is no increase in the mean set size. The margin for verifier preservation is also $-0.010$.
+We later replayed all 3,800 frozen AVerImaTeC claim--seed--policy outputs with the shared-task evaluator \cite{cao2026averimatecshared}. Gemma-3-27B compares selected excerpts with statements converted from annotated question--answer pairs. The published rule uses image similarity at least 8 and evidence recall at least 0.3 for verdict credit. The pinned repository rule uses similarity at least 9 and recall above 0.4. A prediction must also have the correct verdict.
 
-The external endpoints are exact-source evidence overlap and class-wise verdict performance. A two-claim pilot verified that the organizer's Gemma-3-27B evaluator can run locally in bfloat16 with CPU offload. Full development semantic scoring was deferred because of the measured runtime. The blind test remains sealed.
-
-\subsection{Baselines, Outcomes, and Selection Budgets}
-
-Matched policies include fixed top-5, calibrated thresholding, learned count, calibrated expected-F1, uncalibrated expected-F1 and the packet-completeness-aware switch. The main result is that of claim-macro complete-gold evidence F1. Secondary outcomes are precision, recall, Jaccard similarity, exact-set match, selected count, calibration metrics, reachability and verdict macro-F1.
-
-Only training roles will be used to select scorer and calibration. The repair will look at three weights per retrieval branch that have been declared. Thresholding searches $\{0.1,\ldots,0.9\}$ and the completeness cutoff searches five values declared. Weighted-fusion advancement gate passes so no other retrieval branch is opened. Once locked validation is seen, these budgets will not support any expansion based on outcomes.
-
-The claim-level differences are first averaged over the five deterministic partitions in each of the comparisons. Then, a claim-aligned bootstrap resamples the 1,490 claims 10,000 times. Selector-superiority gate: All the following against calibrated thresholding: Evidence F1 $\geq +0.010$, Paired 95\% interval $> 0$, No increase in mean selected-set size, and No negative in any 5 partitions. The verifier's non-inferiority margin is $-0.010$. Both the lower bound for the whole interval aligned with the seed, and the lower bound for each of the seeds clearing the margin are reported.
-
-\subsection{Robustness and Diagnostic Analyses}
-
-The original diagnostic packet is also checked for widths 10 and 20, for text-only evidence and image-only evidence, for removing 25\% and 50\% of reachable gold deterministically, for promoting 5 distractors, for duplication of the top 3 distractors, and for 0.5 and 2.0 probability temperatures. Under these perturbations, fitted selectors remain the same. The conditions are tests of reachability, modality, contamination of ranking, duplication, and probability scale; they are not estimates of production shift.
-
-After the primary comparison, there are validation claims for no, partial, and complete released-gold reachability. This is a post hoc and descriptive stratification. It encourages the pre-specified completeness-aware switch but doesn't make the previous subgroup finding a confirmatory statement.
-
-\subsection{Implementation, Hardware, and Audit}
-
-Each run is stored with the following pieces of information: candidate-level scores, calibrated probabilities, selected identifiers, claim level metrics, fitted parameters, environment metadata (Table~\ref{tab:environment}), formal-test access flags. Independent audits recompute population counts, set metrics, paired effects, and gate conditions from saved records. The label-blind ranking is performed prior to the gold joining. If the run fails, the partial output of the four runs is saved with the repair reason, instead of being overwritten.
-
-\begin{table}[t]
-\centering
-\caption{Recorded environment for the bounded repair and stronger-verifier runs. Energy was not instrumented, so no physical-energy claim is made.}
-\label{tab:environment}
-\small
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{p{0.30\columnwidth}p{0.62\columnwidth}}
-\toprule
-Item & Recorded setting \\
-\midrule
-Operating system & Windows 11 (build 26300), 64-bit \\
-CPU and memory & Intel Core i9-14900KF; 32 logical CPUs; 63.8 GiB RAM \\
-GPU & NVIDIA RTX 4090; 24,564 MiB; driver 610.88 \\
-Runtime & Python 3.13.14; NumPy 2.5.4 \\
-Neural stack & PyTorch 2.14.1+cu130; Transformers 4.57.6 \\
-Verifier & Full-batch Adam, 300 epochs, 64 hidden units, five seeds \\
-Uncertainty & 10,000 claim-aligned bootstrap resamples \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-On this machine, the weighted retrieval run time is 9.5 seconds, the candidate construction time is 8.4 seconds, the base selector evaluation time is 158.8 seconds, and the completeness switching time is 334.8 seconds, and the stronger verifier time is 246.9 seconds. These are not cross-system efficiency results, but wall-clock records for reproducing. The faithful organizer-store preparation takes 50.5 minutes for 793 training claims and 21.2 minutes for 152 development claims, while the locked 5-seed comparison takes 19 seconds after preparation. These times involve text encoding, reranking by a cross-encoder, and even scoring the actual images using SigLIP2. One development image of 144 million pixels (MP) results in a PIL safety warning, but is processed without exclusion, OOM or fallback.
+For four paired semantic recall contrasts we average differences over the five seeds within each claim, then resample claims 10,000 times with Bonferroni adjustment. The intervals quantify development-claim uncertainty conditional on the frozen seeds. Repository-rule precision and mean claim-level F1 are descriptive. Online Resource~1 gives the evaluator settings and scoring details.

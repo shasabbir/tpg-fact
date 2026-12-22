@@ -1,0 +1,25 @@
+\begin{table*}[!t]
+\centering
+\caption{Illustrative AVerImaTeC development outputs from seed 13. Claims, excerpts, and reference details are summarized. The displayed excerpt is one item from each selection. Recall is reported for the complete output. These cases illustrate the scoring rules.}
+\label{tab:development-cases}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.24\textwidth}>{\raggedright\arraybackslash}p{.35\textwidth}>{\raggedright\arraybackslash}p{.35\textwidth}@{}}
+\toprule
+Case and claim summary & Selected text and annotated reference & Policy and outcome \\
+\midrule
+\textbf{Compact exact match}\newline A man ran to report a damaged railway track in Odisha before the collision. &
+The selected \emph{Hindu} excerpt describes noticing the crack on a walk. The annotations use the same URL for answers about the date and the location. &
+Calibration reduces expected-F1 selection from nine to one item. Both outputs match the sole reference URL (100\% exact recall) and receive 0\% semantic recall. \\
+\addlinespace
+\textbf{Match from a different URL}\newline The world's oldest olive tree is in Jerusalem. &
+A LinkedIn excerpt places the tree in Greece and gives its age as 3,500 years. Both annotated answers cite a Facebook post. &
+Fixed top-$k$ selects three items (0\% exact recall). Gemma credits the LinkedIn excerpt for both reference statements (100\% semantic recall). \\
+\addlinespace
+\textbf{Missing annotated source}\newline The photo shows a signal melted by extreme heat in Texas. &
+A selected Reporter TV excerpt describes a traffic light in Vijayawada. The annotated \emph{Open} source attributes the melting in the photo to a scooter fire. &
+The annotated URL is absent from the ranked pool. Three fixed selections yield 0\% exact recall and 0\% Gemma recall. \\
+\bottomrule
+\end{tabular}
+\end{table*}

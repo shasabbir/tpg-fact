@@ -1,6 +1,6 @@
 # One-Shot Q1-Primary / Q2-Fallback Publication Plan
 
-Last updated: 2026-11-26
+Last updated: 2026-12-11
 
 Canonical manuscript: `paper/paper.tex`  
 Study status: MOCHEG study complete; five-seed, train-only AVerImaTeC study complete; locked 152-claim development evaluation executed once; formal tests remain sealed.
@@ -12,9 +12,21 @@ record the exact-source submission route and remaining author actions.
 
 Execution update (2026-11-26): the pinned Gemma BF16 checkpoint downloaded
 and the two-claim CPU-offload pilot finished in about 21 minutes of
-generation. The full development run is deferred by author choice. V1
+generation. The full development run was deferred at that milestone. V1
 freezes the exact-source manuscript and reproducible source package under
 `paper/`. See [the v1 record](paper/v1.md) for evidence scope and open items.
+
+Execution decision (2026-11-29): the full Gemma-3-27B BF16 run is approved.
+The [execution protocol](research/external_confirmation/semantic_27b_run.md)
+specifies the workload, checkpoint recovery, analyses, validation, and paper
+release. It supersedes the deferral recorded for v1.
+
+Completion (2026-12-11). All 3,800 cases were scored and verified. The
+manuscript and source package now include semantic recall and gated verdict
+accuracy. Calibration improves exact-source F1 and reduces the mean set
+size, while the larger uncalibrated sets have higher recall under both
+evidence definitions. Venue-specific preparation and author declarations
+remain separate submission tasks.
 
 ## 1. Clear goal
 
@@ -227,16 +239,18 @@ The one-shot revision is complete when:
 
 - [x] current results are frozen in a checkpoint and manifest;
 - [x] the BF16 feasibility pilot finished and the cost of the full run was
-      documented. Full semantic scoring is deferred beyond v1;
+      documented;
+- [x] all 3,800 development cases have audited BF16 scores and the updated
+      manuscript and source package include the semantic analysis;
 - [x] external calibration metrics and reliability data are generated;
 - [x] the deterministic failure decomposition and transfer synthesis are
       generated;
 - [x] the new results were regenerated from preserved outputs with two
       inventory implementations and matching report hashes;
-- [x] `paper/paper.tex` and the supplement contain the final evidence and no
-      unsupported claims;
-- [x] tests, compilation, reference audit, clean-package build, and full-page
-      PDF visual inspection pass;
+- [x] the v1 exact-source manuscript and supplement trace their evidence to
+      frozen artifacts;
+- [x] the v1 tests, compilation, reference audit, clean-package build, and
+      full-page PDF visual inspection pass;
 - [x] the fallback venue's current author guide and SJR 2025 category ranks
       are recorded. Final submission formatting and author declarations remain;
 - [ ] an independent final read finds no blocking scientific, reporting, or

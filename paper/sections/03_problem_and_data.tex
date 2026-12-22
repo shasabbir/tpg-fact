@@ -3,24 +3,24 @@
 
 \subsection{Task}
 
-Consider a released complete-gold evidence set $G_q$, and a retrieval ordered packet
+For claim $q$, let $G_q$ be the complete evidence set released in the benchmark annotations and let
 \begin{equation}
-C_q=(c_{q1},\ldots,c_{q60}),
+C_q=(c_{q1},\ldots,c_{qm_q})
 \end{equation}
-There are a maximum of 40 text candidates and 20 image candidates in which. A selector returns a subset, $S_q$, of $C_q$. The primary claim score is
+be the ranked MOCHEG candidate packet with up to 40 text candidates and 20 image candidates. The selector returns a subset $S_q$ from this packet. We measure exact evidence recovery for each claim using
 \begin{equation}
 F_1(S_q,G_q)=\frac{2|S_q\cap G_q|}{|S_q|+|G_q|}.
 \label{eq:set-f1}
 \end{equation}
-Macro-average of $F_1$ is done on claims. Precision, Recall, Jaccard similarity, exact-set match and selected count are other evidence metrics.
+We average $F_1$ over claims and also report precision, recall, Jaccard similarity, exact-set match, and the number of selected items.
 
-Only claims for which a complete-gold set (as specified in the released annotation) has a positive size are part of the primary population. Claims that don't have such a mapping will stay in retrieval construction and not receive an ideal oracle mark. This will be the false impression of a high apparent packet ceiling when they are given an oracle $F_1$ of one.
+The primary evidence-set population requires at least one mapped gold item. Claims without a mapped gold set remain in retrieval construction. The evidence-set average excludes them to avoid crediting empty predictions as perfect matches.
 
 \subsection{Dataset and Population Flow}
 
-MOCHEG is a dataset that includes image-text claims, separate image and text evidence as well as verdict labels \cite{yao2023mocheg}. Content hash is used to pin out releases of the train, validation, corpus and sealed-test. The test annotations are not started up in the official test.
+MOCHEG supplies image-text claims, separately annotated image and text evidence, and verdict labels \cite{yao2023mocheg}. We identify the released splits and evidence corpus by content hash. The formal test annotations remain sealed.
 
-The train and validation claims (13,159) released have been encoded for retrieval. These include 10,970 that have a nonempty released complete-gold mapping---the eligible evidence-set population. The evaluation of the primary selector for repaired packets is done using the 1,490 validation claims released. Claim-grouped hashing is used to assign the left over claims to fitting, calibration, model-selection and internal-holdout occupations. For the deterministic partition seeds 13, 37, 73, 101 and 137, the roles are regenerated separately (Table~\ref{tab:population-flow}).
+We encode 13,159 released training and validation claims for retrieval. Of these, 10,970 have a nonempty released complete-gold mapping. The primary selector evaluation uses the 1,490 eligible validation claims. Claim-group hashing assigns the training roles for fitting, calibration, model selection, and internal holdout. We create separate assignments for seeds 13, 37, 73, 101, and 137 (Table~\ref{tab:population-flow}).
 
 \input{generated/population_flow}
 
@@ -28,16 +28,14 @@ The train and validation claims (13,159) released have been encoded for retrieva
 
 AVerImaTeC uses claim-local text chunks and images from the organizer store. The official output permits up to ten evidence items and one of four labels (Supported, Refuted, Not Enough Evidence, or Conflicting Evidence/Cherrypicking) \cite{cao2026averimatecshared}. We use exact normalized URLs and released image basenames for the external diagnostics. The shared task defines a separate semantic endpoint based on reference-evidence judgments.
 
-The external protocol takes all 793 of the training claims released for fitting and selection jobs and reserves all 152 development claims for one locked run. There are 756 Refuted, 18 Not Enough Evidence, 13 Supported, and 6 Conflicting claims in trainings and 141, 6, 4, and 1 in development. There are 1,586 training JSON files and 81,817 training images, 304 development JSON and 49,617 development images in the organizer archives. No transfer of MOCHEG model, threshold, calibrator or completeness estimator or verifier weight.
+We use all 793 released training claims and reserve 152 development claims for the locked comparison. The training label counts are 756 Refuted, 18 Not Enough Evidence, 13 Supported, and six Conflicting. The corresponding development counts are 141, six, four, and one. We fit all components using the AVerImaTeC training roles.
 
 For an external claim, $G_q$ contains annotated evidence identities and $C_q$ contains candidates from the frozen organizer store. We compute \eqref{eq:set-f1} on source identities. An alternative page with valid evidence and a different normalized URL receives zero credit under exact matching.
 
 \subsection{Reachability}
 
-Two oracle summaries are used to define the retrieval boundary. For each claim that is eligible, the packet oracle returns $C_q \cap G_q$. Only claims that have non-empty gold is taken into account for its $F_1$. The fraction of eligible claims for which $G_q \subseteq C_q$ is complete-gold coverage. We consider claims that are eligible such that $C_q \cap G_q= \varnothing$.
-
-These quantities provide answers to different questions. Oracle $F_1$ is the best evidence set that can be achieved from the packet. Complete-gold coverage -- whether it is possible to achieve full recovery. Zero-reachable count is the number of claims where each selector will get zero recall. All of these measures ignore any credit to be awarded to a selector in respect of evidence that is not revealed by the retrieval process.
+The packet oracle selects all available gold items, $C_q \cap G_q$. Its $F_1$ bounds exact-match evidence F1 for any subset of that packet. Complete-gold coverage is the fraction of eligible claims for which $G_q \subseteq C_q$. Claims with $C_q \cap G_q = \varnothing$ contribute to the zero-reachable count, because every selector receives zero exact recall for those claims.
 
 \subsection{Leakage Controls}
 
-The candidate ranks are written then hashed before joining with gold identifiers. Evidence labels are only used once the candidate construction is done, to fit the membership scorer, the calibration map and the selector hyperparameters in their respective training roles. There is no component fitted to the locked validation set. AVerImaTeC rejects any artifact that has a non-training row, and only accepts validation rows to the locked runner while rechecking all frozen input hashes after the train-only code and manifest are committed. No formal-test annotations are present on the execution path; seal records and access flags are verified before and after the outcome-bearing runs, respectively, of both benchmarks.
+We write and hash the candidate ranks before joining gold identifiers. Within the training roles, the joined labels support scorer fitting, calibration, and policy selection. The AVerImaTeC training runner accepts only training rows. Its locked development runner verifies the committed configuration and artifact hashes before loading validation rows. We verify formal-test seals and access flags before and after both benchmarks' outcome-bearing runs.

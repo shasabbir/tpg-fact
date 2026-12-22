@@ -1,43 +1,30 @@
 \begin{tikzpicture}[
-  font=\footnotesize,
-  node distance=3.5mm,
-  stage/.style={draw=accentblue, rounded corners=2pt, fill=softblue,
-    minimum height=12mm, text width=20mm, align=center, inner sep=3pt},
-  packet/.style={draw=accentorange, rounded corners=2pt, fill=accentorange!10,
-    minimum height=12mm, text width=20mm, align=center, inner sep=3pt},
-  decision/.style={draw=accentteal, rounded corners=2pt, fill=accentteal!9,
-    minimum height=12mm, text width=23mm, align=center, inner sep=3pt},
-  audit/.style={draw=black!45, rounded corners=2pt, fill=softgray,
-    minimum height=8mm, text width=27mm, align=center, inner sep=3pt},
-  label/.style={font=\scriptsize\bfseries, text=black!65},
-  arrow/.style={-{Latex[length=2mm]}, thick, draw=black!65}
+  x=1mm,y=1mm,font=\sffamily\footnotesize,
+  box/.style={draw=accentblue,rounded corners=2pt,fill=softblue,
+    text width=32mm,minimum height=16mm,inner sep=1.5mm,align=center},
+  policy/.style={box,draw=accentorange,fill=accentorange!8,text width=40mm},
+  metric/.style={box,draw=accentteal,fill=accentteal!8,text width=37mm,minimum height=12mm},
+  note/.style={box,draw=black!45,fill=softgray,text width=36mm,minimum height=12mm},
+  arrow/.style={-{Latex[length=1.7mm]},semithick,draw=black!70},
+  eval/.style={arrow,dashed,draw=accentteal}
 ]
-\node[stage] (claim) {Image-text claim};
-\node[stage, right=of claim] (retrieve) {Hybrid retrieval\\dense, sparse, and RRF};
-\node[packet, right=of retrieve] (packet) {Fixed candidate packet\\40 text + 20 image};
-\node[stage, right=of packet] (score) {Membership scoring\\balanced or unweighted};
-\node[stage, right=of score] (calibrate) {Prior-aware probability calibration};
-\node[decision, right=of calibrate] (select) {Evidence-set policy\\fixed, threshold, count, or expected-F1};
-
-\draw[arrow] (claim) -- (retrieve);
+\node[box] (retrieve) at (0,0) {\textbf{Rank candidates}\\Image--text claim\\Hybrid text and image retrieval};
+\node[box] (packet) at (42,0) {\textbf{Freeze the packet}\\Shared text and image candidates};
+\node[box] (score) at (84,0) {\textbf{Score and calibrate}\\Estimate the probability\\of evidence membership};
+\node[policy] (select) at (130,0) {\textbf{Select evidence}\\Fixed budget, threshold,\\count or expected-F1.\\Switch tests two adaptive rules.};
 \draw[arrow] (retrieve) -- (packet);
 \draw[arrow] (packet) -- (score);
-\draw[arrow] (score) -- (calibrate);
-\draw[arrow] (calibrate) -- (select);
+\draw[arrow] (score) -- (select);
 
-\node[label, above=1.5mm of retrieve] {1. RETRIEVE};
-\node[label, above=1.5mm of score] {2. ESTIMATE};
-\node[label, above=1.5mm of calibrate] {3. CALIBRATE};
-\node[label, above=1.5mm of select] {4. DECIDE};
+\node[note] (train) at (84,21) {Disjoint training roles fit, calibrate and select settings};
+\draw[arrow] (train) -- (score);
 
-\node[audit, below=7mm of packet] (oracle) {Reachability audit\\recall, oracle F1, complete-gold coverage};
-\node[audit, below=7mm of calibrate, xshift=-4mm] (roles) {Disjoint fit, calibration, and model-selection roles};
-\node[audit, below=7mm of select, xshift=-2mm] (evaluate) {Locked validation\\set metrics + shared verifier};
-
-\draw[arrow] (packet.south) -- (oracle.north);
-\draw[arrow] (calibrate.south) -- (roles.north);
-\draw[arrow] (select.south) -- (evaluate.north);
-
-\node[draw=accentteal!60, dashed, rounded corners=3pt,
-      fit=(score)(calibrate)(roles), inner sep=2.5mm] {};
+\node[metric] (reach) at (0,-30) {\textbf{Reachability}\\Which annotated targets enter the candidate set?};
+\node[metric] (exact) at (43,-30) {\textbf{Exact overlap}\\Which annotated identifiers are selected?};
+\node[metric] (semantic) at (87,-30) {\textbf{Semantic match}\\Which reference statements does Gemma credit?};
+\node[metric] (verdict) at (131,-30) {\textbf{Verdict performance}\\How does a shared verifier perform?};
+\draw[eval] (packet.south) -- (42,-16) -| (reach.north);
+\draw[eval] (select.south) -- (130,-19) -| (exact.north);
+\draw[eval] (130,-19) -| (semantic.north);
+\draw[eval] (130,-19) -| (verdict.north);
 \end{tikzpicture}

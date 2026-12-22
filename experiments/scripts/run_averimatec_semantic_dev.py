@@ -9,6 +9,8 @@ import io
 import json
 import os
 from pathlib import Path
+import platform
+import re
 import statistics
 import subprocess
 import sys
@@ -26,6 +28,7 @@ ORGANIZER_REVISION = "f6f361d2fc5a0ab7d3ea282e2beced56b928e1bd"
 VALIDATION_SHA256 = "e9c61d6538acc8e8312cf3137ddf8e06efe2a8a2a5ab60583c56344ae8e81166"
 POLICIES = ("fixed", "calibrated_threshold", "expected_f1",
             "uncalibrated_expected_f1", "completeness_aware_switch")
+SEEDS = (13, 37, 73, 101, 137)
 
 
 def digest(value):
@@ -181,7 +184,35 @@ def image_ratings(ref_eval, judge, evidence, reference, parsed):
     return ratings
 
 
+def valid_match_pairs(parsed, predictions, references):
+    """Retain only pairs that index the evidence lists used by the organizer."""
+    cleaned = dict(parsed)
+    rejected = {}
+    for field, limits in (
+        ("detailed_pred_in_ref", (predictions, references)),
+        ("detailed_ref_in_pred", (references, predictions)),
+    ):
+        kept = []
+        rejected[field] = []
+        for pair in re.findall(r"\([^()]*\)", parsed[field]):
+            items = pair[1:-1].split(",")
+            indices = [item.strip().split("_")[-1] for item in items]
+            if len(indices) == 2 and all(
+                re.fullmatch(r"[0-9]+", value) and 1 <= int(value) <= limit
+                for value, limit in zip(indices, limits)
+            ):
+                kept.append(pair)
+            else:
+                rejected[field].append(pair)
+        cleaned[field] = "; ".join(kept)
+    return cleaned, rejected
+
+
 def recall_by_rule(utils, response, ratings, references, predictions):
+    if not references:
+        raise ValueError("No reference evidence for a development claim")
+    if not predictions:
+        return 0.0, 0.0, 0.0, 0.0
     precision, recall, f1 = utils.get_auto_recall(response, ratings, references, predictions)
     if recall is None:
         raise ValueError("Undefined organizer recall")
@@ -195,6 +226,7 @@ def recall_by_rule(utils, response, ratings, references, predictions):
 
 
 def run_scoring(args, claims, jobs, references, predicted_images, hashes, cases):
+    import accelerate
     import torch
     import transformers
     from transformers import AutoProcessor, Gemma3ForConditionalGeneration, set_seed
@@ -202,11 +234,19 @@ def run_scoring(args, claims, jobs, references, predicted_images, hashes, cases)
     if args.model_dir is None or args.model_dir.name != MODEL_REVISION:
         raise ValueError(f"Pass the local snapshot directory for {MODEL_REVISION}")
     snapshot = args.model_dir
+    print("Hashing local checkpoint files and run inputs.", flush=True)
     index = load_json(snapshot / "model.safetensors.index.json")
     shards = sorted(set(index["weight_map"].values()))
     weight_hashes = {name: sha256_file(snapshot / name) for name in shards}
     model_files = {p.name: sha256_file(p) for p in snapshot.iterdir()
                    if p.is_file() and p.suffix in {".json", ".model"}}
+    verified_checkpoint = args.verified_checkpoint
+    if verified_checkpoint:
+        pilot_manifest = load_json(verified_checkpoint)
+        if pilot_manifest["checkpoint_files"] != (weight_hashes | model_files):
+            raise ValueError("Checkpoint hashes differ from the verified BF16 pilot")
+        if pilot_manifest["frozen_inputs"] != hashes:
+            raise ValueError("Frozen input hashes differ from the verified BF16 pilot")
     manifest = {
         "split": "validation", "mode": args.mode, "test_annotations_accessed": False,
         "organizer_revision": ORGANIZER_REVISION, "model_revision": MODEL_REVISION,
@@ -220,6 +260,17 @@ def run_scoring(args, claims, jobs, references, predicted_images, hashes, cases)
         "thresholds": {"pinned_code_image": 9, "paper_image": 8,
                        "notebook_verdict_strictly_above": 0.4, "paper_verdict_minimum": 0.3},
     }
+    if args.mode == "full":
+        manifest.update({
+            "predictions_sha256": digest(jobs),
+            "reference_images_sha256": {name: sha256_file(p) for name, p in references.items()},
+            "prediction_images_sha256": {name: sha256_file(p) for name, p in predicted_images.items()},
+            "runner_sha256": sha256_file(Path(__file__)),
+            "accelerate": accelerate.__version__,
+            "python": sys.version,
+            "platform": platform.platform(),
+            "torch_cuda": torch.version.cuda,
+        })
     manifest_path = args.output / "manifest.json"
     if manifest_path.exists() and load_json(manifest_path) != manifest:
         raise ValueError("Resume inputs or runtime have changed")
@@ -258,10 +309,26 @@ def run_scoring(args, claims, jobs, references, predicted_images, hashes, cases)
           f"{sorted(set(map(str, device_map.values())))}", flush=True)
 
     scores = []
-    for index, key in cases:
+    total_judgments = len({digest([claims[i]["claim_id"], jobs[key][i]["evidence"]])
+                           for i, key in cases})
+    reference_count = len(list(args.output.glob("reference-*.json")))
+    judgment_count = len(list(args.output.glob("score-*.json")))
+    progress_path = args.output / "progress.json"
+    for position, (index, key) in enumerate(cases, start=1):
         claim, prediction = claims[index], jobs[key][index]
         claim_id = claim["claim_id"]
         reference_path = args.output / f"reference-{claim_id}.json"
+        identity = digest([claim_id, prediction["evidence"]])
+        score_path = args.output / f"score-{identity}.json"
+        if not score_path.exists():
+            atomic_json(progress_path, {
+                "case": position, "cases": len(cases), "configuration": key,
+                "claim_ordinal": index, "claim_id": claim_id,
+                "reference_claims_saved": reference_count, "reference_claims": len(claims),
+                "judgments_saved": judgment_count, "distinct_judgments": total_judgments,
+            })
+            print(f"Starting case {position}/{len(cases)}: ordinal {index}, "
+                  f"configuration {key}; {judgment_count}/{total_judgments} saved.", flush=True)
         if reference_path.exists():
             reference = load_json(reference_path)["evidence"]
         else:
@@ -271,8 +338,7 @@ def run_scoring(args, claims, jobs, references, predicted_images, hashes, cases)
                          str(args.output / "ref_assets")) for q in claim["questions"]]
             atomic_json(reference_path, {"evidence": reference,
                         "calls": judge["model"].calls[before:]})
-        identity = digest([claim_id, prediction["evidence"]])
-        score_path = args.output / f"score-{identity}.json"
+            reference_count += 1
         if score_path.exists():
             result = load_json(score_path)
         else:
@@ -281,15 +347,30 @@ def run_scoring(args, claims, jobs, references, predicted_images, hashes, cases)
             evidence = [{"text": item["text"],
                          "images": [str(predicted_images[p]) for p in item["images"]]}
                         for item in prediction["evidence"]]
-            response, parsed = ref_eval.val_evid_idv(judge, "gemma", evidence, reference, False, True)
-            ratings = image_ratings(ref_eval, judge, evidence, reference, parsed)
+            if evidence:
+                response, parsed = ref_eval.val_evid_idv(
+                    judge, "gemma", evidence, reference, False, True)
+                matched, rejected = valid_match_pairs(parsed, len(evidence), len(reference))
+                try:
+                    ratings = image_ratings(ref_eval, judge, evidence, reference, matched)
+                except Exception:
+                    atomic_json(args.output / f"failed-{identity}.json", {
+                        "claim_id": claim_id, "judge_response": response, "parsed": parsed,
+                    })
+                    raise
+            else:
+                response, parsed = "", {}
+                rejected = {}
+                ratings = {"pred_in_ref": [], "ref_in_pred": []}
             precision, recall, f1, paper_recall = recall_by_rule(
                 utils, response, ratings, len(reference), len(evidence))
             result = {"precision": precision, "recall": recall, "f1": f1,
                       "paper_rule_recall": paper_recall,
                       "judge_response": response, "parsed": parsed, "image_ratings": ratings,
+                      "rejected_pairs": rejected, "empty_prediction": not evidence,
                       "calls": judge["model"].calls[before:]}
             atomic_json(score_path, result)
+            judgment_count += 1
         correct = claim["label"].casefold() == prediction["verdict"].strip().casefold()
         scores.append({"claim_id": claim_id, "configuration": key, "score_file": score_path.name,
                        "semantic_recall": result["recall"],
@@ -310,6 +391,11 @@ def run_scoring(args, claims, jobs, references, predicted_images, hashes, cases)
         "generation_calls_this_process": judge["model"].calls,
         "test_annotations_accessed": False,
     })
+    atomic_json(progress_path, {
+        "case": len(cases), "cases": len(cases), "complete": True,
+        "reference_claims_saved": reference_count, "reference_claims": len(claims),
+        "judgments_saved": judgment_count, "distinct_judgments": total_judgments,
+    })
 
 
 def main():
@@ -317,6 +403,8 @@ def main():
     parser.add_argument("--mode", choices=("preflight", "pilot", "full"), required=True)
     parser.add_argument("--organizer", type=lambda p: Path(p).resolve(), required=True)
     parser.add_argument("--model-dir", type=lambda p: Path(p).resolve())
+    parser.add_argument("--verified-checkpoint", type=lambda p: Path(p).resolve(),
+                        help="Compare checkpoint hashes with the previously verified pilot manifest.")
     parser.add_argument("--output", type=lambda p: Path(p).resolve(), required=True)
     parser.add_argument("--gpu-gib", type=int, default=19)
     parser.add_argument("--cpu-gib", type=int, default=37)
@@ -338,6 +426,12 @@ def main():
         return
     cases = pilot if args.mode == "pilot" else [
         (index, key) for index in range(len(claims)) for key in jobs]
+    if args.mode == "full":
+        expected_jobs = {f"{seed}/{policy}" for seed in SEEDS for policy in POLICIES}
+        if len(claims) != 152 or len(cases) != 3800 or set(jobs) != expected_jobs:
+            raise ValueError("Full run requires all 152 claims and all 25 frozen configurations")
+        if any(not claim["questions"] for claim in claims):
+            raise ValueError("All development claims require reference questions")
     run_scoring(args, claims, jobs, references, images, hashes, cases)
 
 

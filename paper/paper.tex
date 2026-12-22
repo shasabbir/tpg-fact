@@ -1,7 +1,6 @@
 \documentclass[pdflatex,iicol,sn-basic,Numbered]{sn-jnl}
 
 \usepackage{amsmath,amssymb}
-\usepackage[title]{appendix}
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage{capt-of}
@@ -12,18 +11,13 @@
 \usepackage{url}
 \usepackage{xcolor}
 
-\definecolor{passgreen}{HTML}{26734D}
-\definecolor{failred}{HTML}{A23B3B}
-
 \newcommand{\method}{calibrated expected-F1}
-\newcommand{\pass}{\textcolor{passgreen}{\textbf{Pass}}}
-\newcommand{\fail}{\textcolor{failred}{\textbf{Fail}}}
 \newcommand{\theadrow}{}
 \graphicspath{{figures/}}
 \hypersetup{
   hypertexnames=false,
   bookmarksdepth=3,
-  pdftitle={Retrieval and Calibration Constraints on Adaptive Evidence Selection in Multimodal Fact-Checking},
+  pdftitle={Adaptive Evidence Selection in Multimodal Fact-Checking Under Retrieval and Calibration Constraints},
   pdfauthor={Sabbir Hossain and Firoz Ahmed}
 }
 \interdisplaylinepenalty=2500
@@ -31,7 +25,7 @@
 
 \begin{document}
 
-\title[Retrieval and calibration in adaptive evidence selection]{Retrieval and Calibration Constraints on Adaptive Evidence Selection in Multimodal Fact-Checking}
+\title[Evidence selection in multimodal fact-checking]{Adaptive Evidence Selection in Multimodal Fact-Checking Under Retrieval and Calibration Constraints}
 
 \author[1]{\fnm{Sabbir} \sur{Hossain}}\email{26-94030-1@student.aiub.edu}
 \author*[1]{\fnm{Firoz} \sur{Ahmed}}\email{fahmed@aiub.edu}
@@ -39,11 +33,12 @@
   \orgname{American International University-Bangladesh},
   \orgaddress{\city{Dhaka}, \country{Bangladesh}}}
 
-\abstract{Adaptive evidence selection in multimodal fact-checking depends on which evidence retrieval makes available and how the system scores it. We hold candidates and scorers fixed across policies and compare development results on two benchmarks: Multimodal Fact Checking and Explanation Generation (MOCHEG) and Automatic Verification of Image-Text Claims (AVerImaTeC). On MOCHEG, calibrated thresholding reaches 0.1864 evidence F1. Expected-F1 reaches 0.1815 with 3.61 items per claim versus 5.26 for thresholding. In the separately frozen AVerImaTeC comparison, 91 of 152 claims have no exact annotated target in the ranked pool. Calibration improves expected-F1 by 0.0532 exact-source F1 over its uncalibrated counterpart, with a multiplicity-adjusted interval from 0.0221 to 0.0885. Expected-F1 returns more items than thresholding on AVerImaTeC, and completeness-based switching misses the downstream non-inferiority margin. A stage-by-stage audit locates exact-target losses before and after ranking. The external policies selected only text evidence. These results support reporting retrieval reachability, probability quality, selected-set size, and verdict performance together.}
+\abstract{A fact-checking system must select evidence that supports its verdict within a manageable review budget. We compare fixed and adaptive selection policies under matched retrieval and scoring on two development benchmarks. On MOCHEG, calibrated expected F1 returns 3.61 items per claim at 0.1815 evidence F1, compared with 5.26 items at 0.1864 for thresholding. On AVerImaTeC, the ranked pool contains none of the annotated source identities for 91 of 152 claims. Calibrating expected F1 reduces the mean set from 9.93 to 3.20 items and increases exact-source F1 by 5.32 percentage points (adjusted interval [2.21, 8.85]). Recall falls under both matching criteria. In a Gemma-3-27B evaluation of the frozen text selections, semantic recall falls from 17.03\% to 9.05\%. The completeness-aware switch has inconclusive superiority results against thresholding, and its external verdict interval extends below the prespecified non-inferiority margin. Together, these results show why policy comparisons should report what retrieval makes available, how much evidence a selector returns, and how those selections affect verdicts.}
 
 \keywords{Multimedia information retrieval, multimodal fact-checking, evidence selection, probability calibration, expected F1}
 
 \maketitle
+\raggedbottom
 
 \input{sections/01_introduction}
 \input{sections/02_related_work}
@@ -56,15 +51,6 @@
 \input{sections/08_limitations_ethics}
 \input{sections/09_conclusion}
 
-\edef\mainTableCount{\arabic{table}}
-\begin{appendices}
-\setcounter{table}{\mainTableCount}
-\renewcommand{\thetable}{\arabic{table}}
-\input{sections/10_reporting_appendix}
-\end{appendices}
-
-\FloatBarrier
-\backmatter
 \input{sections/11_statements_and_declarations}
 {\interlinepenalty=10000
 \bibliography{references_used}}

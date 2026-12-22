@@ -1,77 +1,43 @@
-\section{Results}
+\section{MOCHEG Development Results}
 \label{sec:results}
 
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=\textwidth]{publication_confirmation_summary.pdf}
-    \caption{MOCHEG development results. (a) Bounded rank fusion improves text retrieval, packet-oracle F1, and complete-gold coverage. Image Recall@20 is unchanged. (b) The completeness-aware switch has the highest point estimate and fails its superiority gate. Labels above bars show F1 and mean set size. (c) The stronger verifier clears the aggregate $-0.01$ non-inferiority margin. Its interval crosses zero, and the seed-specific safeguard fails}
-    \label{fig:publication-summary}
-\end{figure*}
+\subsection{Retrieval Reachability}
 
-\subsection{A Modest Retrieval Repair Raises the Ceiling}
-
-The pre-repair packet Recall@40 is 0.3193, packet-oracle evidence F1 is 0.3560 and image Recall@20 is 0.2663, with complete-gold coverage of 4.39\% over 10,970 eligible claims. There are 3,086 claims which have no reachable released-gold item. For training-role selection, the two image ranks are given equal weight, as are the two text ranks (the existing fused and the cross-encoder).
-
-The selected fusion improves text Recall@40, packet-oracle F1 and complete-gold coverage on all eligible claims to 0.3292, 0.3637 and 4.74\%, respectively (Fig.~\ref{fig:publication-summary}). This brings the number of zero-reachable claims down 59 to 3,027. Image Recall@20 remains 0.2663. This means that the declared progress gate passes, but the progress engineering goals ($+0.05$ oracle-F1 gain and 8\% complete-gold coverage) do not.
-
-There is a similar trend with the locked-validation comparison in the table (Table~\ref{tab:publication-retrieval}). Oracle F1 sees a gain of 0.00612 points while complete-gold coverage improves by 0.604 percentage points---image recall remains exactly the same. This is a handy packet repair, but not a new retrieval state of the art.
+Across 10,970 eligible claims, fusion raises text Recall@40 from 0.3193 to 0.3292, packet-oracle F1 from 0.3560 to 0.3637, and complete coverage from 4.39\% to 4.74\%. Image Recall@20 stays at 0.2663. The repair meets the advancement rule. The larger targets of $+0.05$ oracle F1 and 8\% complete coverage remain unmet. On locked validation, the oracle gain is 0.00612 F1 and complete coverage rises by 0.604 percentage points (Table~\ref{tab:publication-retrieval}).
 
 \input{generated/publication_retrieval}
 
-The retrieval audit is explained in detail in the deeper (Table~\ref{tab:retrieval-matrix}). Dense-BM25 rank fusion has text Recall@50 of 0.3224. With the use of cross-encoder reranking, it rises to 0.3338 and the while reducing early Recall@5 from 0.1772 to 0.1335. On images, the SigLIP2-filename fusion achieves Recall@50 of 0.3149, whereas SigLIP2 and filename retrieval achieve 0.2183 and 0.2227, respectively. The repair thus skips adding an image branch after the progression gate after the advanced ordering, and merges the text ranks.
+In the original packet, expected-F1 reaches 0.5240 F1 on the 79 validation claims with complete coverage, versus 0.4237 for thresholding. Thresholding leads on the 1,200 partially reachable claims. All policies score zero on the 211 claims without reachable gold. Figure~\ref{fig:mocheg-diagnostics}(a) shows the size of each reachability group and the corresponding policy scores. This post hoc pattern motivated the switch.
 
-\input{generated/retrieval_matrix}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{mocheg_diagnostics.pdf}
+\caption{MOCHEG diagnostic results on the original candidate packet (1,490 validation claims and five training-role partitions). (a) Descriptive mean evidence F1 by post hoc gold-evidence reachability, with the number and share of claims in each group. (b) Paired effects of expected-F1 versus fixed top-5 under selected perturbations, in percentage points (pp), with descriptive 95\% intervals from 5,000 claim-bootstrap draws. Temperature perturbations preserve candidate order. Online Resource~1 gives the complete diagnostics (Tables~A2, A8 and~A9).}
+\label{fig:mocheg-diagnostics}
+\end{figure*}
 
-The previous reachability stratification is still useful for diagnosis (Table~\ref{tab:reachability-strata}). For the 79 validation claims with the full released-gold set in the original packet, 0.5240 F1 are achieved by expected-F1, while for fixed top-5 and thresholding, 0.3593 F1 and 0.4237 F1 are achieved, respectively. On 1,200 partially reachable claims, expected-F1 score 0.1839 is not better than fixed top-5 score 0.1841, and the best score is achieved by thresholding with a score of 0.1965. On the 211 zero-reachable claims, all policies have a score of zero. This is a post hoc finding which is used to support a completeness-aware decision, but not a prespecified subgroup claim.
+\subsection{Calibration}
 
-\input{generated/reachability_strata}
+Across modalities and partitions, isotonic regression reduces mean Brier error from 0.0847 to 0.0330 and expected calibration error from 0.1314 to 0.0063. Temperature scaling yields a Brier score of 0.0832. This pattern is consistent with an intercept error after class balancing. The supplement reports the fitted choices, reliability curve, and prevalence baseline (Online Resource~1).
 
-\subsection{Prior-Aware Maps Repair the Main Calibration Error}
+\subsection{Evidence Selection on Matched Packets}
 
-Probability maps on locked validation are compared in the table in the average over modalities and deterministic partitions (Table~\ref{tab:calibration}, Fig.~\ref{fig:calibration}). The Brier scores of identity and temperature scaling are 0.0847 and 0.0832, respectively. The error is reduced by a considerable amount by prior shift, Platt, beta and isotonic mappings, isotonic reaching approximately 0.0330 and reducing ECE from 0.1314 to 0.0063 relative to identity. For each selected partition, Brier skill is positive compared to a predictor that is based on prevalence only. The changed training prior causes the dominant intercept error which cannot be corrected with a slope-only temperature.
-
-\input{generated/calibration_summary}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\columnwidth]{calibration_reliability.pdf}
-    \caption{Reliability on locked validation in the diagnostic study. Temperature scaling remains overconfident because it leaves the class-prior shift intact. Prior-aware and nonparametric maps approach the observed membership rate}
-    \label{fig:calibration}
-\end{figure}
-
-In the event of a calibration, scorer selection also will change. Partitions 13 and 37 select modality-specific balanced models, partition 73 selects the unweighted cross-encoder scorer and partitions 101 and 137 select unweighted modality-specific models. For all maps, text calibration is different for isotonic, Platt, and beta maps; and isotonic regression is selected in each image branch. There are thus one selection problem: scorer family, loss weighting or calibration are not a single selection problem; the deployed evidence set is not determined by ranking performance alone.
-
-\subsection{Thresholding Is Confirmed; Completeness Switching Is Inconclusive}
-
-The table shows a comparison matched on the repaired packet (Table~\ref{tab:publication-selectors}). Fixed top-5 [0.1712 evidence $F_1$]. Calibrated thresholding reaches 0.1864 with 5.26 items; its gain over fixed top-5 is $+0.01517$ with a claim-aligned 95\% interval of $[0.01114,0.01923]$. Expected-F1 reaches 0.1815 with 3.61 items. It improves over fixed top-5 by $+0.01034$ $[0.00501,0.01574]$, but remains 0.00484 below thresholding $[-0.00938,-0.00020]$ for the expected-F1-minus-threshold comparison.
+On the repaired packet, fixed top-5 reaches 0.1712 evidence F1 (Table~\ref{tab:publication-selectors}). Calibrated thresholding reaches 0.1864 with 5.26 items per claim. The paired gain over fixed top-5 is 0.01517 (95\% CI $[0.01114,0.01923]$). Expected-F1 reaches 0.1815 with 3.61 items. Its effect is $+0.01034$ against fixed top-5 (95\% CI $[0.00501,0.01574]$) and $-0.00484$ against thresholding (95\% CI $[-0.00938,-0.00020]$).
 
 \input{generated/publication_selectors}
 
-In the uncalibrated ablation, the significance of probability quality is revealed. It achieves 24.90 items/claim and drops to 0.1288 F1 operating on the same order of candidate. The same applies to learned count which selects 31.49 items, and achieves 0.1122 F1. The gain of using expected-F1 is thus not only because of the variable set size, but because of probabilities that are determined by the rare operating membership rate.
+Uncalibrated expected-F1 returns 24.90 items per claim and reaches 0.1288 F1 on the same candidate packets, ranked by their respective scores. Learned count returns 31.49 items and reaches 0.1122. These policies show how a variable output budget can yield unnecessarily large sets when evidence membership is sparse.
 
-The completeness aware switch is expected F1 for 37.8--46.4\% of the validation claims across the partitions, thresholding otherwise. Each partition chooses the pre-specified cut-off 0.50. This is the highest mean point estimate tested, 0.1877 F1 with 4.70 items. However, it has a gain over thresholding of only $+0.00138$ with a 95\% interval of $[-0.00191,0.00462]$ and one of five partition effects is negative. It fails the $+0.010$ practical-effect requirement, the all-positive requirement, and the positive-lower-bound requirement. The switch reduces review-set size without a confirmed loss, but it does not establish selector superiority.
+The switch has the highest point estimate (0.1877 F1, 4.70 items). Its gain over thresholding is $+0.00138$ (95\% CI $[-0.00191,0.00462]$), with a negative effect in one partition. It misses the prespecified superiority criteria. All partitions select zero size and redundancy penalties.
 
-The size and same-source redundancy penalties are unchanged from the earlier version, and are still exact matches to plain expected-F1, since all five training-role partitions select zero for both penalties. These decoder terms are added to increase complexity but don't change the selected set on the diagnostic packet.
+\subsection{Verdict Preservation Varies by Seed}
 
-\subsection{Aggregate Verifier Non-Inferiority Is Not Seed-Stable}
-
-The conclusion downstream is moved from a simple failure to a qualified safeguard due to the stronger shared verifier (Table~\ref{tab:publication-verifier}). The MLP achieves a mean macro-F1 of 0.3911 when using calibrated-threshold evidence; and 0.3954 when using switch-selected evidence. The seed-aligned paired effect is $+0.00434$ with a 95\% interval of $[-0.00277,0.01130]$. Its lower bound exceeds the frozen $-0.010$ margin, so aggregate non-inferiority passes, but the interval crosses zero and does not show superiority.
+The shared MLP verifier reaches a mean macro-F1 of 0.3911 with calibrated-threshold evidence and 0.3954 with switch-selected evidence (Table~\ref{tab:publication-verifier}). The seed-aligned paired effect is $+0.00434$ with a 95\% interval of $[-0.00277,0.01130]$. Its lower bound exceeds the frozen $-0.010$ margin, so aggregate non-inferiority passes, but the interval crosses zero and does not show superiority.
 
 \input{generated/publication_verifier}
 
-Only the two seeds 37 and 73 are able to individually clear the non-inferiority margin. Seeds 13, 101, and 137 have lower bounds of $-0.01367$, $-0.02174$, and $-0.01406$, respectively. The directionality of the linear control is also inverted: macro-F1 falls from 0.3787 under thresholding to 0.3746 under the switch. Verdict preservation thus is supported only in the more powerful model, and not as an architecture- and seed-stable benefit.
+Two of five seeds clear the margin individually. The linear verifier's macro-F1 falls from 0.3787 to 0.3746 with the switch. Online Resource~1 gives the seed-specific intervals.
 
-\subsection{Probability Perturbations Reverse the Adaptive Gain}
+\subsection{Sensitivity to Probability Scale}
 
-The expected-F1 is positive for original diagnostic packet relative to fixed top-5 under widths 20 and 40, text-only evidence and deterministic gold removal, but is slightly below on image-only packets (Fig.~\ref{fig:robustness}). The promotion of five distractors (where fixed top-5 had to make those selections) gives a high relative gain, but is not representative of normal operation.
-
-\begin{figure*}[!t]
-    \centering
-    \includegraphics[width=\textwidth]{robustness_effects.pdf}
-    \caption{Expected-F1 minus fixed top-5 under controlled perturbations of the diagnostic packet. Temperature changes reverse the baseline gain without changing candidate order}
-    \label{fig:robustness}
-\end{figure*}
-
-The delicate dimension is the probability scale. These numbers are $-0.0193$ for sharpening with temperature 0.5 and $-0.0221$ for flattening with temperature 2.0. Both intervals do not include 0 although the candidate rankings are the same. This means that it cannot be used to make a general robustness statement and it further provides motivation for reporting calibration along with adaptive set decisions.
-
-On MOCHEG development, the repair raises the retrieval ceiling modestly. Prior-aware maps improve membership probabilities, and calibrated expected-F1 offers a precision-oriented operating point with a smaller set. The direct comparison with calibrated thresholding leaves the completeness switch's superiority unresolved. The formal test remains sealed.
+On the diagnostic packet, expected-F1 gains 0.0103 F1 over fixed top-5 with text-only evidence and loses 0.0021 with image-only evidence. Both descriptive intervals exclude zero (Fig.~\ref{fig:mocheg-diagnostics}(b)). Scaling probabilities without changing the order also reverses the gain: the effects are $-0.0193$ at temperature 0.5 and $-0.0221$ at 2.0, with both intervals below zero.

@@ -22,14 +22,14 @@ $c_{q1},\ldots,c_{q60}$ with $p_{q1}\geq\cdots\geq p_{q60}$};
 
 \node[policy, below=2.5mm of fixed] (threshold) {Calibrated threshold};
 \node[rule, right=2.5mm of threshold] (thresholdrule) {Keep items with $p_{qi}\geq\tau$};
-\node[selected, right=2.5mm of thresholdrule] (thresholdset) {Prefix ending at the last score above $\tau$};
+\node[selected, right=2.5mm of thresholdrule] (thresholdset) {Return qualifying items or top-1 if none qualify};
 
 \node[policy, below=2.5mm of threshold] (count) {Learned count};
 \node[rule, right=2.5mm of count] (countrule) {Predict set size $\widehat{k}_q$};
 \node[selected, right=2.5mm of countrule] (countset) {Return the first $\widehat{k}_q$ items};
 
 \node[policy, below=2.5mm of count] (expected) {Expected-F1};
-\node[rule, right=2.5mm of expected] (expectedrule) {Evaluate $U_q(k)$ for $k=0{:}60$};
+\node[rule, right=2.5mm of expected] (expectedrule) {Evaluate $U_q(k)$ for $k=1,\ldots,60$};
 \node[selected, right=2.5mm of expectedrule] (expectedset) {Return the first $k_q^*$ items; break ties short};
 
 \draw[arrow] (fixed) -- (fixedrule);

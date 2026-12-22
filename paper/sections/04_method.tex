@@ -3,92 +3,64 @@
 
 \subsection{Label-Blind Retrieval and Weighted Fusion}
 
-The text branch is an integration between BGE-M3 dense sentence retrieval and BM25, and stores a BM25 reranker ordering. The image branch holds SigLIP2 image-text similarity and dense similarity between the claim and normalized image file names. The model repositories and immutable revisions are set in the configuration: BGE-M3,\footnote{\url{https://huggingface.co/BAAI/bge-m3}} BGE-reranker-v2-m3,\footnote{\url{https://huggingface.co/BAAI/bge-reranker-v2-m3}} SigLIP2.\footnote{\url{https://huggingface.co/google/siglip2-base-patch16-224}}
+The text branch combines BGE-M3 dense retrieval with BM25 and obtains a cross-encoder rank. The image branch uses SigLIP2 image-text similarity and dense similarity to normalized filenames. The configuration pins the model revisions.\footnote{\url{https://huggingface.co/BAAI/bge-m3}, \url{https://huggingface.co/BAAI/bge-reranker-v2-m3}, and \url{https://huggingface.co/google/siglip2-base-patch16-224}.}
 
-Bounded Repair: Assigns candidate $c$ the score
+Weighted rank fusion assigns candidate $c$ the score
 \begin{equation}
 R_w(c)=\frac{w}{60+r_a(c)}+\frac{1-w}{60+r_b(c)}.
 \label{eq:weighted-rank-fusion}
 \end{equation}
-The existing dense-lexical fused rank is combined with the cross-encoder rank to calculate the text score, while SigLIP2 and filename ranks are used for the image score. Training-role packet-oracle F1 selects weights $w$ from the set $\{0.25,0.50,0.75\}$ independently (subject to operating-depth recall guardrails). In both branches choose $w = 0.50$. Prior to the gold join, rankings and hashes are written. The top 40 text and 20 images in the retained packet are included, and each selector gets the same retained packet.
+For text, $r_a$ and $r_b$ are the dense-lexical fused rank and cross-encoder rank. For images, they are the SigLIP2 and filename ranks. Training-role packet-oracle F1 selects $w=0.50$ for both branches subject to operating-depth recall safeguards. We hash the rankings before joining gold labels and give every policy the top 40 text and 20 image candidates.
 
 \subsection{Organizer-Store Retrieval for External Evaluation}
 
-The external path does not modify the MOCHEG packet, but utilizes static store from the AVerImaTeC. Text records are normalized and reduced to at most 1,500 characters for a deterministic claim conditioned record. BM25 and BGE-M3 ranks are fused using the equal-weight reciprocal rank method with constant 60 and the top 100 fused candidates are reranked by pinned BGE cross-encoder. The actual candidates' images are loaded from the claim-matched store, and ranked by SigLIP2, a BGE representation of a normalized filename also provides an image rank with equal-weight RRF. The text on a reverse-image-search webpage is still considered to be text evidence, not mis-labeled as an image.
+On AVerImaTeC we normalize organizer-store text into deterministic claim-conditioned excerpts of up to 1,500 characters. Equal-weight reciprocal-rank fusion (RRF, constant 60) combines BM25 and BGE-M3, and the pinned BGE cross-encoder reranks the top 100. For candidate images, equal-weight RRF combines SigLIP2 and a BGE rank over normalized filenames. Text extracted from reverse-image-search pages remains in the text branch.
 
-Each candidate identifier is a hash over the claim identity, the normalized source, the modality, the content hash and the local ordinal. The label-blind preparation stores up to 100 text and 20 image candidates, writes that ranking and hashes it and only then merges exact-source targets. Training roles select a text width from $\{50,100\}$ and image width from $\{10,20\}$ while all five seeds choose 50 text and 10 image items. The queries used to build the reachability relation in the organizer store were partially based on gold questions, as such the reachability relation is used as a benchmark condition and not as a condition that represents a free web search.
+Each candidate identifier hashes the claim, normalized source, modality, content hash, and local ordinal. We freeze and hash up to 100 text and 20 image ranks before joining exact-source targets. All five seeds select a 50-text/10-image packet. Organizer queries partly used annotated questions when constructing the store, so coverage measures this supplied store.
 
 \subsection{Membership Scorers}
 
-For each claim-candidate the final score, dense and lexical/filename score, RRF and cross-encoder score, reciprocal ranks, modality indicators, number of tokens, number of available-candidates, and number of duplicate groups are stored. Fitting-role statistics are used for the standardisation of features. A logistic scorer then makes an estimate of
+The membership scorer uses retrieval scores and ranks, modality, token count, available evidence count, and duplicate-group counts. With fitting-role mean $\boldsymbol\mu$ and scale $\boldsymbol s$, logistic scoring gives
+
 \begin{equation}
 q_{qi}=\sigma\!\left(\mathbf{w}^{\top}
 \frac{\mathbf{x}_{qi}-\boldsymbol{\mu}}{\boldsymbol{s}}+b\right),
 \label{eq:membership-scorer}
 \end{equation}
-where the notations, $q_{qi}$, are not assumed operating probabilities, but are ranking scores. The following three setups are compared: a shared text-image model, separate modality models and a shared model with the full feature vector (with the scores from the cross-encoder). All variants of the binary cross entropy loss (with and without weighting) and $L_2$ regularisation are used and each organisation trained with a balanced weight. There is Balanced loss which is convenient for ranking of rare evidence, but it is not calibrated and is based on a modified effective class prior.
+We compare a shared scorer, separate modality scorers, and a shared scorer with the full feature vector including cross-encoder scores. We fit $L_2$-regularized binary cross-entropy models with and without class balancing. Balancing changes the effective class prior, so we use the outputs $q_{qi}$ as ranking scores before calibration.
 
 Let $z_{qi}=\operatorname{logit}(q_{qi})$. A map $g_m$ is used to convert it to the membership probability used by the decision policy,
 \begin{equation}
 p_{qi}=g_m(z_{qi})\approx P(c_{qi}\in G_q\mid \mathbf{x}_{qi}),
 \label{eq:calibration-map}
 \end{equation}
-One map is placed for every modality. There are six maps which are compared:
-\begin{enumerate}
-    \item identity, with no effect on the raw sigmoid probability;
-    \item temperature scaling, $\sigma(z/T)$;
-    \item prior shift, which fits an intercept correction;
-    \item Platt mapping, $\sigma(az+b)$;
-    \item beta calibration, linear in $\log p$ and $\log(1-p)$; and
-    \item isotonic regression, a monotone nonparametric map.
-\end{enumerate}
-The calibration parameters are adjusted on the calibration roll. The scorer and map are chosen based on the average precision and brier score in the various model-selection task. The Brier score, the negative log likelihood (NLL), the expected calibration error (ECE), the mean predicted probability, the empirical prevalence and the Brier skill relative to the predictor which forecasts the prevalence only are presented.
-
-The separation allows the locked validation result to not be selected by a calibrator. Of these, average precision is used to filter the ordering of the scorer, and Brier score is used to select the probability map for the threshold and expected-utility decisions. The difference is that any monotone map will preserve the rank, but can vastly alter the set that is chosen.
+We fit one map per modality on the calibration split. The candidates are identity, temperature scaling $\sigma(z/T)$, an intercept-only prior correction, Platt scaling $\sigma(az+b)$, beta calibration using $\log q$ and $\log(1-q)$, and isotonic regression. On the model-selection split we use average precision to assess ranking and Brier score to choose the probability map. We also report negative log-likelihood (NLL), expected calibration error (ECE), predicted versus observed prevalence, and Brier skill against the prevalence predictor.
 
 \subsection{Evidence-Set Policies}
 
-The only operation that differs is shown in Figure~\ref{fig:policy-decoding}: the mapping from a single shared calibrated ranking to an evidence set.
-
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.76\textwidth]{policy_decoding.pdf}
-    \caption{Decision policies for the same calibrated ranking. Fixed top-5 uses one global size; thresholding uses an absolute cutoff; learned count predicts the size; expected-F1 evaluates all prefixes and returns the shortest utility-maximizing prefix. Values are illustrative}
-    \label{fig:policy-decoding}
-\end{figure*}
-
-\subsubsection{\texorpdfstring{Fixed top-$k$}{Fixed top-k}}
-We tune $k \in \{1,2,3,5,10,20,40,60\}$ and select the top $k$ candidates. The control that is created is top-5.
-
-\subsubsection{Calibrated threshold}
-The selector can be used to return all items with $p_{qi} \geq \tau$ (in the standard packet size). The threshold is selected from $\{0.1, \ldots, 0.9\}$.
-
-\subsubsection{Learned count}
-A count model is used to predict the number of evidence items and the prefix with the corresponding probability is returned.
+The fixed rule takes the top $k$ (top-5 on MOCHEG). Thresholding keeps candidates with $p_{qi}\geq\tau$ up to the item cap and returns the top-ranked candidate if none qualifies. Learned count predicts a prefix length. Online Resource~1 illustrates the rules and lists the search grids.
 
 \subsubsection{Expected-F1 decoding}
-Ranking of the candidates is done by using calibrated probability. A dynamic program exactly computes the expected F1 for each prefix length $k$ under independent Bernoulli membership variables. The selected size is
+We rank candidates by calibrated probability. Let $Y_q$ be the random subset of relevant items in the packet under independent Bernoulli membership with probabilities $p_{q,1:m_q}$. For a nonempty packet of size $m_q$, the selected size is
 \begin{equation}
-k_q^*=\arg\max_{0\leq k\leq 60}
-\mathbb{E}\!\left[F_1(S_{q,k},Y_q)\mid p_{q1:60}\right].
+k_q^*=\arg\max_{1\leq k\leq \min(m_q,K)}
+\mathbb{E}\!\left[F_1(S_{q,k},Y_q)\mid p_{q,1:m_q}\right].
 \label{eq:expected-f1}
 \end{equation}
-For prefix $S_{q,k}$, the utility can be written:
+The item cap $K$ is 60 on MOCHEG and ten on AVerImaTeC. For prefix $S_{q,k}$ the utility is
 \begin{equation}
 U_q(k)=\mathbb{E}\!\left[
 \frac{2T_{q,k}}{k+T_{q,k}+R_{q,k}}
-\;\middle|\;p_{q1:60}\right],
+\;\middle|\;p_{q,1:m_q}\right],
 \label{eq:expected-f1-utility}
 \end{equation}
-where $T_{q,k}$ is number of relevant items in prefix and $R_{q,k}$ is number of relevant items out of prefix. Their distributions as well as the expectation exactly are computed by two Poisson-binomial recurrences. The shorter prefix is kept for ties. This rule is not related to any particular cut-off or separately predicted number, but rather is based on the membership distribution as it actually is.
-
-We also carry out testing of two extensions. The first takes $\lambda k$ away from expected utility. The second also removes $\gamma R(S_{q,k})$ which is a measure of same-source redundancy. The size penalties are in between 0 and 0.10 and the redundancy penalties are in between 0 and 0.005. Additional structure in the decoder is retained as ablations, with the fitted optima indicating if it can offer any extra benefits over calibration.
+Here $T_{q,k}$ and $R_{q,k}$ count relevant items within and beyond the prefix. Two Poisson-binomial recurrences compute their distributions and the expectation. Ties favor the shorter prefix. The ablations subtract a size penalty $\lambda k$ and optionally a same-source redundancy penalty $\gamma R(S_{q,k})$. Online Resource~1 gives the penalty ranges.
 
 \subsection{Packet-Completeness-Aware Switching}
 
-The diagnostic results indicate that compact expected-F1 selection is most beneficial when the retrieved packet already has the entire released-gold set. So, we use a logistic model with low capacity for the training-role target function $I(G_q \subseteq C_q)$. These ten frozen features include expected relevant mass, top and top-five probability, probability entropy, probability rank gaps, threshold and expected-F1 set sizes, modality-specific probability mass and dense-lexical rank agreement. Standardization and $L_2$ logistic fitting use only fitting claims; the decision cutoff is selected from $\{0.05,0.10,0.20,0.30,0.50\}$ on model-selection claims.
+The diagnostic results motivate a logistic estimate of $I(G_q\subseteq C_q)$. It uses ten features derived from candidate probabilities, modality, rank agreement, and the set sizes under thresholding and expected-F1. Standardization and $L_2$ fitting use fitting claims. Model-selection claims determine the cutoff.
 
-Estimate probability of completion of the packet by $h_q$. The switch returns
+For an estimated packet-completeness probability $h_q$, the switch returns
 \begin{equation}
 S_q^{\mathrm{switch}}=
 \begin{cases}
@@ -97,20 +69,14 @@ S_q^{\mathrm{thr}}, & h_q<\eta,
 \end{cases}
 \label{eq:completeness-switch}
 \end{equation}
-where all five partitions select $\eta=0.50$. The switch does not change the candidate packet, and does not see the validation reachability. It is not used to add a large additional architecture to test, but to test one specific response to retrieval incompleteness that is interpretable.
+All five MOCHEG partitions select $\eta=0.50$. At evaluation the switch uses the fitted estimate $h_q$ from candidate features.
 
-\subsection{External Refitting and Decision Caps}
+\subsection{External Refitting}
 
-All the fitted components are re-estimated from AVerImaTeC training roles. For every seed 55\% of claims are fed to a balanced $L_2$ logistic membership scorer, 15\% to candidate calibators, 15\% are used to choose the calibator, packet width, fixed budget, threshold and switch cutoff, and 15\% to an internal holdout. A maximum of 40 deterministic negatives will be fed into scorer fitting per claim. The freeze does not load a development row, and there is model-selection Brier score competition among identity, temperature, prior-shift, Platt, beta and isotonic maps.
-
-The official ten-item cap provides a change in the external policy grids. The fixed selection searches for $k \in \{1,3,5,10\}$, while thresholding searches for the prefix between 0.1 and 0.9, and the expected-F1 searches for prefixes between zero and ten. The completeness model is applied to calibration-role claims, the cutoff is set on the model-selection role, and it is routed to expected-F1 if completeness is predicted, and to thresholding if not. This is NOT re-using MOCHEG weights or decisions, it is re-using algorithm families.
-
-\subsection{Decision Scope and Assumptions}
-
-The ONLY thing that changes is the set decision. Candidates, their rank, feature values, scorer outputs and validation claims are shared across policies. Expected-F1 assumes conditionally independent Bernoullis, and only acts on prefixes of the frozen ranking, it does not reorder the candidates, or retrieve a missing item. The complete-gold mapping released is considered the evaluation target, where Section 9 comments on possible incompleteness of the mapping. These boundaries help to differentiate between a decoder error and retrieval error and help to prevent an adaptive policy from being given a more favorable candidate universe.
+On AVerImaTeC we refit each component using the training roles. The balanced scorer uses up to 40 deterministic negatives per fitting claim. The completeness model uses calibration-role claims, and model-selection claims determine its cutoff. The ten-item cap applies to all external policies. Within each benchmark the policies share retrieval and scorer outputs. The uncalibrated variant applies expected-F1 to raw scores.
 
 \subsection{Shared Verifier}
 
-Evidence policies can have a positive impact on set overlap and a negative impact on downstream verdict. We thus fix verifier architecture, training data, features, and optimization and only vary the evidence selected. The primary verifier is a 2-layer multilayer perceptron (MLP) with 64 ReLU hidden units, inverse-frequency class weights, 300 full-batch Adam epochs, a learning rate of 0.01 and $L_2$ coefficient of 0.001. It has been trained on unique fixed, threshold and expected-F1 evidence sets, fitting claims. Logistic linear verifier is kept as capacity control. Both models are calibrated with the same 1,490 validation claims and five deterministic seeds and report a comparison between calibrated thresholding and the frozen completeness-aware switch. The non-inferiority margin used is $-0.01$ macro-F1.
+The verifier isolates the verdict effect of the evidence sets under a common architecture, training set, features, and optimizer. On MOCHEG the primary two-layer multilayer perceptron (MLP) uses 64 ReLU hidden units, inverse-frequency class weights, and 300 full-batch Adam epochs with learning rate 0.01 and $L_2$ coefficient 0.001. Training uses unique fixed, threshold, and expected-F1 sets from fitting claims. Logistic regression is the capacity control. We compare threshold and switch evidence on 1,490 shared validation claims over five seeds.
 
-The same safeguard is refitted for four classes in the case of AVerImaTeC. The main model consists of a single 64-unit ReLU layer and it is trained with 400 deterministic full-batch steps, with learning rate 0.01, inverse-frequency weights and $L_2=0.001$; the capacity control is a balanced multinomial linear model. Selected evidence includes the mean, maximum and standard deviation of candidate features, set size, modality fractions and distinct-domain count. Frozen model is shared between policies. When the prespecified blind rule picked the fixed family, the verdicts of this blind rule were computed by deterministic inference from this already fixed verifier, without any refitting or development selection.
+For AVerImaTeC the four-class MLP uses one 64-unit ReLU layer and 400 deterministic full-batch optimization steps with the same learning rate, class weighting, and $L_2$ coefficient. Balanced multinomial logistic regression is the capacity control. Features summarize candidate means, maxima and standard deviations, set size, modality fractions, and distinct-domain count. We compute verdicts for the frozen fixed-policy export using the already fitted verifier. Both benchmarks use a macro-F1 non-inferiority margin of $-0.01$.

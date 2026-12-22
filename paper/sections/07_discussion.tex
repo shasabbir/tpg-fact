@@ -1,16 +1,27 @@
 \section{Discussion}
 \label{sec:discussion}
 
-\subsection{Probability Quality Changes the Operating Point}
+\subsection{Evidence Budgets Across Benchmarks}
 
-Balanced training gives evidence positives more weight than their frequency at inference. With the same candidate universe, uncalibrated expected-F1 returns almost 25 items per claim on MOCHEG and loses over five evidence-F1 points relative to its calibrated counterpart. On AVerImaTeC, the uncalibrated version nearly fills the ten-item cap. The external Brier and reliability results show that the frozen map corrects substantial overconfidence. Its small Brier advantage over the prevalence reference and unchanged AP also show that this correction leaves substantial room for a better evidence scorer.
+Calibrated expected-F1 returns 1.65 fewer items than thresholding on MOCHEG while losing 0.48 evidence F1 points. On AVerImaTeC, it returns 2.03 more distinct source identities and the interval for its F1 advantage crosses zero (Table~\ref{tab:cross-benchmark-budget}). The operating point changes with the benchmark. Candidate composition, output caps, and evidence units differ between the two protocols, and the comparison leaves their individual contributions unresolved.
 
-Thresholding provides a simple comparison with fewer distributional assumptions than the expected-F1 decoder. On MOCHEG, expected-F1 gives up some recall and returns a smaller, more precise evidence set. On AVerImaTeC, its higher F1 point estimate comes with a larger set. Changes in candidate composition, output caps, evidence units, and learned probability distributions could contribute to this reversal. The cross-benchmark comparison changes these conditions together.
+\begin{table}[tb]
+\centering
+\caption{Calibrated expected-F1 minus thresholding within each benchmark. F1 changes are in percentage points. Intervals are paired 95\% on MOCHEG and multiplicity-adjusted on AVerImaTeC. Set size counts distinct source identities on AVerImaTeC.}
+\label{tab:cross-benchmark-budget}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Benchmark & $\Delta$F1 [interval] & $\Delta$Set size \\
+\midrule
+MOCHEG & $-0.48\;[-0.94,-0.02]$ & $-1.65$ \\
+AVerImaTeC & $+1.71\;[-0.15,+3.90]$ & $+2.03$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{The Ranked Pool Sets the Scope of Selection}
+The AVerImaTeC calibration ablation tells a separate story. The larger uncalibrated sets recall more evidence by either matching rule, while the compact calibrated sets have higher precision. Comparing policies at a matched evidence budget would help establish how much of the recall gap is attributable to set size. Online Resource~1, Table~A12, gives the full cross-benchmark comparison.
 
-The MOCHEG repair raises the packet-oracle F1, yet complete coverage remains 5.91\% on locked validation. In the AVerImaTeC audit, most missing exact targets had an identity in the store. The largest individual loss occurred when usable targets fell outside the ranked pool, followed by the loss of URLs without usable extracted text. These observations distinguish where to improve retrieval from where to improve selection. Exact image basenames provide a particularly narrow check because equivalent images may have different names.
-
-\subsection{Evidence Overlap and Verdicts Measure Different Outcomes}
-
-The completeness switch has a slightly higher evidence F1 point estimate than thresholding on both benchmarks. The evidence intervals leave its superiority unresolved. Its MOCHEG verifier effect clears the aggregate non-inferiority margin for the MLP, while three seed-level safeguards fail and the linear verifier moves in the opposite direction. The external aggregate safeguard also fails. This variation supports testing verdicts with fixed verifier parameters and reporting class-wise results whenever selector utility is claimed. It also motivates future evaluation of whether semantic evidence matches change the ranking of policies observed with exact identities.
+\subsection{Evidence Quality and Verdicts}
+A change in evidence overlap can reward a shorter set that retains the annotated URL even if the retained text omits essential details. Conversely, alternate URLs can contain information the judge credits. The switch illustrates the importance of a separate verdict measure. It has a higher exact-evidence F1 point estimate on both development benchmarks, while superiority remains unconfirmed. The downstream non-inferiority finding holds for the aggregate MOCHEG MLP comparison and remains unconfirmed on AVerImaTeC.

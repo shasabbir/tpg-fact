@@ -1,0 +1,32 @@
+% Values checked against the frozen semantic report and saved score checkpoints.
+\begin{table*}[t]
+\centering
+\caption{Gemma-3-27B evidence and verdict results on 152 AVerImaTeC development claims over five frozen training seeds. Precision and mean claim-level F1 are descriptive repository-rule scores. Recall is identical under both rules. Gated verdict accuracy applies the published or repository rule to the same verdict predictions. The paired recall intervals use Bonferroni-adjusted claim bootstraps.}
+\label{tab:external-semantic}
+\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Semantic evidence (\%)} & \multicolumn{2}{c}{Gated verdict accuracy (\%)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Policy & Precision & Recall & F1 & Published & Repository \\
+\midrule
+Fixed top-$k$ & 8.82 & 8.65 & \textbf{4.04} & 3.16 & 2.76 \\
+Calibrated threshold & \textbf{12.04} & 4.82 & 2.02 & 1.84 & 1.84 \\
+Calibrated expected-F1 & 8.08 & 9.05 & 3.48 & 4.21 & 2.89 \\
+Uncalibrated expected-F1 & 4.71 & \textbf{17.03} & 3.81 & \textbf{11.84} & \textbf{9.47} \\
+Completeness switch & 8.85 & 8.74 & 3.26 & 3.68 & 2.76 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{tabular}{@{}lr@{}}
+\toprule
+Paired comparison & Recall difference and adjusted interval (pp) \\
+\midrule
+Threshold vs. fixed & $-3.83\;[-6.83,-1.05]$ \\
+Calibrated expected-F1 vs. threshold & $+4.23\;[+1.71,+6.94]$ \\
+Calibrated vs. uncalibrated expected-F1 & $-7.98\;[-12.07,-4.04]$ \\
+Switch vs. threshold & $+3.92\;[+1.52,+6.51]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
