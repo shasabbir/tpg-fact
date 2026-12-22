@@ -3,11 +3,11 @@
 
 \subsection{Retrieval Reachability}
 
-Across 10,970 eligible claims, fusion raises text Recall@40 from 0.3193 to 0.3292, packet-oracle F1 from 0.3560 to 0.3637, and complete coverage from 4.39\% to 4.74\%. Image Recall@20 stays at 0.2663. The repair meets the advancement rule. The larger targets of $+0.05$ oracle F1 and 8\% complete coverage remain unmet. On locked validation, the oracle gain is 0.00612 F1 and complete coverage rises by 0.604 percentage points (Table~\ref{tab:publication-retrieval}).
+Across 10,970 eligible claims, fusion raises text Recall@40 from 0.3193 to 0.3292, packet-oracle F1 from 0.3560 to 0.3637, and complete coverage from 4.39\% to 4.74\%. Image Recall@20 stays at 0.2663. The repair conforms with the advancement clause. The larger targets of $+0.05$ oracle F1 and 8\% complete coverage remain unmet. On locked validation, the oracle gain is 0.00612 F1 and complete coverage increases by 0.604 percentage points (Table~\ref{tab:publication-retrieval}).
 
 \input{generated/publication_retrieval}
 
-In the original packet, expected-F1 reaches 0.5240 F1 on the 79 validation claims with complete coverage, versus 0.4237 for thresholding. Thresholding leads on the 1,200 partially reachable claims. All policies score zero on the 211 claims without reachable gold. Figure~\ref{fig:mocheg-diagnostics}(a) shows the size of each reachability group and the corresponding policy scores. This post hoc pattern motivated the switch.
+In the original packet, expected-F1 is 0.5240 F1 (with complete coverage) versus 0.4237 for thresholding for the 79 validation claims. Thresholding leads on the 1,200 partially reachable claims. For all of the policies, the scores on the 211 claims without reachable gold are 0. The size of each reachability group, and the associated policy scores are shown in Figure~\ref{fig:mocheg-diagnostics}(a). This is a post hoc pattern which led to the switch.
 
 \begin{figure*}[t]
 \centering
@@ -18,25 +18,25 @@ In the original packet, expected-F1 reaches 0.5240 F1 on the 79 validation claim
 
 \subsection{Calibration}
 
-Across modalities and partitions, isotonic regression reduces mean Brier error from 0.0847 to 0.0330 and expected calibration error from 0.1314 to 0.0063. Temperature scaling yields a Brier score of 0.0832. This pattern is consistent with an intercept error after class balancing. The supplement reports the fitted choices, reliability curve, and prevalence baseline (Online Resource~1).
+Isotonic regression decreases the mean Brier score across modalities and partitions from 0.0847 to 0.0330 and the expected calibration error from 0.1314 to 0.0063. Scaling for temperature gives a Brier score of 0.0832. This is consistent with an intercept error after class balancing. Fitted choices, reliability curve and prevalence baseline are reported in the supplement (Online Resource~1).
 
 \subsection{Evidence Selection on Matched Packets}
 
-On the repaired packet, fixed top-5 reaches 0.1712 evidence F1 (Table~\ref{tab:publication-selectors}). Calibrated thresholding reaches 0.1864 with 5.26 items per claim. The paired gain over fixed top-5 is 0.01517 (95\% CI $[0.01114,0.01923]$). Expected-F1 reaches 0.1815 with 3.61 items. Its effect is $+0.01034$ against fixed top-5 (95\% CI $[0.00501,0.01574]$) and $-0.00484$ against thresholding (95\% CI $[-0.00938,-0.00020]$).
+Table~\ref{tab:publication-selectors} shows that on the repaired packet, fixed top-5 reaches 0.1712 evidence F1. Calibrated thresholding is 0.1864 with 5.26 items/claim. The paired gain over fixed top-5 is 0.01517 (95\% CI $[0.01114,0.01923]$). Expected-F1 reaches 0.1815 with 3.61 items. Its effect is $+0.01034$ against fixed top-5 (95\% CI $[0.00501,0.01574]$) and $-0.00484$ against thresholding (95\% CI $[-0.00938,-0.00020]$).
 
 \input{generated/publication_selectors}
 
-Uncalibrated expected-F1 returns 24.90 items per claim and reaches 0.1288 F1 on the same candidate packets, ranked by their respective scores. Learned count returns 31.49 items and reaches 0.1122. These policies show how a variable output budget can yield unnecessarily large sets when evidence membership is sparse.
+Uncalibrated expected-F1 returns 24.90 items per claim, and achieves an F1 of 0.1288 on the same candidate packets, ranked by their respective scores. Learned count returns 31.49 items, and reaches 0.1122. These policies illustrate that a variable output budget may lead to unnecessarily large sets in the case of sparse evidence membership.
 
-The switch has the highest point estimate (0.1877 F1, 4.70 items). Its gain over thresholding is $+0.00138$ (95\% CI $[-0.00191,0.00462]$), with a negative effect in one partition. It misses the prespecified superiority criteria. All partitions select zero size and redundancy penalties.
+The highest point estimate is for the switch (0.1877 F1, 4.70 items). Its gain over thresholding is $+0.00138$ (95\% CI $[-0.00191,0.00462]$), with a negative effect in one partition. The switch fails to meet prespecified superiority criteria. The zero size and redundancy penalties are selected by all partitions.
 
 \subsection{Verdict Preservation Varies by Seed}
 
-The shared MLP verifier reaches a mean macro-F1 of 0.3911 with calibrated-threshold evidence and 0.3954 with switch-selected evidence (Table~\ref{tab:publication-verifier}). The seed-aligned paired effect is $+0.00434$ with a 95\% interval of $[-0.00277,0.01130]$. Its lower bound exceeds the frozen $-0.010$ margin, so aggregate non-inferiority passes, but the interval crosses zero and does not show superiority.
+The calibrated-threshold evidence and switch-selected evidence give the shared MLP verifier a mean macro-F1 of 0.3911 and 0.3954, respectively (Table~\ref{tab:publication-verifier}). The seed-aligned paired effect is $+0.00434$ with a 95\% interval of $[-0.00277,0.01130]$. Aggregate non-inferiority passes because the lower bound exceeds the frozen margin of $-0.010$. The interval crosses zero, so superiority is unconfirmed.
 
 \input{generated/publication_verifier}
 
-Two of five seeds clear the margin individually. The linear verifier's macro-F1 falls from 0.3787 to 0.3746 with the switch. Online Resource~1 gives the seed-specific intervals.
+Two of five seeds clear the margin individually. The linear verifier's macro-F1 drops from 0.3787 to 0.3746 with the switch. The seed specific intervals are provided in Online Resource~1.
 
 \subsection{Sensitivity to Probability Scale}
 

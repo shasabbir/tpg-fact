@@ -4,17 +4,17 @@
 
 \subsection{Protocol and Selection Settings}
 
-The MOCHEG diagnostic configuration was frozen on 4 November 2026. The bounded retrieval repair, switch, and stronger verifier were frozen on 9 November 2026. The locked AVerImaTeC comparison ran on 12 November 2026. We retain candidate scores, calibrated probabilities, identifiers, claim metrics, fitted parameters, environment metadata, and split-access flags for independent checks.
+The MOCHEG diagnostics configuration was frozen on 4 November 2026. On 9 November 2026, the bounded retrieval repair, switch and stronger verifier were frozen. The locked AVerImaTeC comparison was carried out on 12 November 2026. The scores of candidates, calibrated probabilities, candidate identifiers, claim metrics, fitted parameters, environment metadata and split-access flags for independent checks are stored.
 
-MOCHEG searched fusion weights $\{0.25,0.50,0.75\}$ per branch. The diagnostic fixed-size grid was 1, 2, 3, 5, 10, 20, 40, and 60 items. The repaired-packet comparison used 1, 3, 5, and 10. Thresholding searched $\{0.1,\ldots,0.9\}$ and the completeness cutoff grid was $\{0.05,0.10,0.20,0.30,0.50\}$. Diagnostic expected-F1 ablations used size penalties from 0 to 0.10 and same-source redundancy penalties from 0 to 0.005. The repaired-packet comparison used zero penalties. Completeness features cover probability mass, top and top-five probability, entropy, rank gaps, the threshold and expected-F1 set sizes, modality-specific mass, and dense--lexical rank agreement. The switch chose expected-F1 for 37.8--46.4\% of MOCHEG validation claims across the five partitions.
+MOCHEG tested fusion weights $\{0.25,0.50,0.75\}$ per branch. The diagnostic fixed-size grid was 1, 2, 3, 5, 10, 20, 40, and 60 items. The repaired-packets comparison was carried out with 1, 3, 5 and 10. The threshold grid was $\{0.1,\ldots,0.9\}$ and the completeness cutoff grid was $\{0.05,0.10,0.20,0.30,0.50\}$. Diagnostic expected-F1 size penalties ranged from 0 to 0.10 and same-source redundancy penalties from 0 to 0.005. Zero penalties were used for the repaired-packet comparison. Completeness features include the probability mass, top and top-five probabilities, entropy, the rank gaps, threshold and expected-F1 set sizes, modality specific mass and the dense-lexical rank agreement. Across the five partitions, the switch selected expected-F1 for 37.8--46.4\% of MOCHEG validation claims.
 
-AVerImaTeC searched text widths $\{50,100\}$ and image widths $\{10,20\}$ and selected 50 and 10 in every seed. The fixed-size grid was $\{1,3,5,10\}$ and the threshold grid matched MOCHEG. For nonempty packets, expected-F1 searches prefix lengths from one to $\min(m_q,10)$ and thresholding returns the top-ranked item when no score reaches the cutoff. The same fallback applies on MOCHEG, where expected-F1 searches up to $\min(m_q,60)$. The item cap applies before deduplicating source identities for exact-source reporting. External calibration diagnostics pool candidate rows across modalities within seed and average over seeds. Expected calibration error uses ten equal-width bins. Negative log-likelihood clips probabilities to $[10^{-12},1-10^{-12}]$.
+AVerImaTeC searched text widths $\{50,100\}$ and image widths $\{10,20\}$ and selected 50 and 10 in every seed. A fixed size grid of $\{1,3,5,10\}$ and threshold grid equal to MOCHEG were used. For nonempty packets, expected-F1 searches prefix lengths from one to $\min(m_q,10)$. If no score reaches the threshold, thresholding returns the top-ranked item. The same fallback applies on MOCHEG, where expected-F1 searches up to $\min(m_q,60)$. The item cap applies before deduplicating source identities for exact-source reporting. External calibration diagnostics are based on the idea of pooling candidate rows across modalities within each seed and averaging over seeds. Expected calibration error is based on 10 equally sized bins. Negative log-likelihood clips probabilities to $[10^{-12},1-10^{-12}]$.
 
-The MOCHEG perturbations vary packet width and modality, remove 25\% or 50\% of reachable gold deterministically, promote five distractors, duplicate the top three distractors, or use probability temperatures 0.5 and 2.0. Selectors stay fixed. The separate reachability stratification was post hoc.
+The perturbations applied to the MOCHEG are as follows: width of the packets varies, modality is varied, 25\% or 50\% of reachable gold is deterministically removed, there are 5 distractors which are promoted, and the top 3 distractors are duplicated, or probability temperatures of 0.5 and 2.0 are applied. Selectors stay fixed. Reachability stratification was done separately, as a post hoc analysis.
 
 \subsection{Selected Components}
 
-The table (Table~\ref{tab:selected-components}) lists the scorer and modality specific calibration maps for the diagnostic study, with no locked-validation labels. All partitions have one threshold defined: 0.1. Fixed $k$ is 5. The decoder penalties are zero all the time.
+Table~\ref{tab:selected-components} contains the scorer and modality-specific calibration maps for the diagnostic study. These choices were made without locked-validation labels. There is one threshold set for all partitions: 0.1. Fixed $k$ is 5. The decoder penalties are zero all the time.
 
 \begin{table}[!htbp]
 \centering
@@ -34,9 +34,11 @@ Partition & Scorer & Text map & Image map & Size penalty & Redundancy penalty \\
 \end{tabular}
 \end{table}
 
+\FloatBarrier
+
 \subsection{Robustness Effects}
 
-This table (Table~\ref{tab:robustness-detail}) lists the difference between the expected-F1 for each condition and the actual top-5 effect for that condition. The width 10 and duplicate-top-three intervals intersect zero. The effect with the image is negative. The sign of the baseline is reversed with both probability perturbations.
+This table (Table~\ref{tab:robustness-detail}) reports expected-F1 minus fixed top-5 for each condition. The width 10 and duplicate-top-three intervals intersect zero. The image-only effect is negative. Both probability perturbations have a reversed sign of the baseline.
 
 \begin{table}[!htbp]
 \centering
@@ -47,7 +49,9 @@ This table (Table~\ref{tab:robustness-detail}) lists the difference between the 
 
 \input{generated/robustness_absolute}
 
-The absolute scores, and size of the review sets, in the table (Table~\ref{tab:robustness-absolute}) explain the relative effects. The difference of promoting five distractors is $+0.0494$ since the score of fixed top-5 is near to zero and expected-F1 only achieves 0.0497. The temperature variation also illustrates the cost of operation due to incorrect calibration. In the case of sharpening, the expectation value of the set is reduced to 1.61 items, and with flattening, it is increased to 17.44 items. Both changes are detrimental to F1, and have no impact on the ordering of candidates.
+The relative effects are explained by the absolute scores, and size of the review sets, in the table (Table~\ref{tab:robustness-absolute}). The difference of promoting five distractors is $+0.0494$ since the score of fixed top-5 is near to zero and expected-F1 only achieves 0.0497. The temperature variation also shows how miscalibration affects F1 and set size. For sharpening, the mean set size decreases to 1.61 items and for flattening, it is raised to 17.44 items. Both changes are detrimental to F1, and have no impact on the ordering of candidates.
+
+\FloatBarrier
 
 \subsection{Decision Audit}
 
@@ -75,11 +79,11 @@ Final frozen selector decision: & Thresholding \\
 \end{tabular}
 \end{table}
 
-The conjunction does not hold (Table~\ref{tab:decision-audit}). The highest selector point estimate and the aggregate verifier safeguard are therefore reported as mixed development evidence, not as a superior end-to-end method.
+The combined criteria are unmet (Table~\ref{tab:decision-audit}). Hence, the highest selector point estimate and the aggregate verifier safeguard are presented as mixed development evidence and not as a better end-to-end approach.
 
 \subsection{Verifier Seed Detail}
 
-The per-seed stronger-verifier macro-F1 and switch-minus-threshold intervals are listed in Table~\ref{tab:verifier-seeds}.
+Table~\ref{tab:verifier-seeds} presents the stronger verifier's per-seed macro-F1 and switch-minus-threshold intervals.
 
 \begin{table}[!htbp]
 \centering
@@ -100,25 +104,18 @@ Seed & Threshold & Switch & Difference & 95\% interval & Clears margin \\
 
 \subsection{Reproducibility Record}
 
-The study records include frozen configurations, aggregation scripts, and output summaries. Enquiries about access can be directed to the corresponding author named on the first page. Access to benchmark-derived records is subject to the providers' terms. The diagnostic tables in this supplement can be read independently of these records. A clean rerun reproduced all 20 core diagnostic artifacts byte for byte. The MOCHEG confirmation bundle contains 789,540 candidate rows for 13,159 released training and validation claims. Each policy has 1,490 locked-validation records in each of five partitions. The saved rows record candidate scores, calibration, rank, modality, gold membership, and selection decisions.
+Study records consist of frozen configurations, aggregation scripts and output summaries. For access enquiries please contact the corresponding author listed on the first page. Access of benchmark derived records is dependent upon the terms of the providers. The diagnostic tables in this supplement can be read independently of these records. All 20 core diagnostic artefacts were reproduced in a clean rerun, byte for byte. The MOCHEG confirmation bundle includes 789,540 candidate rows for 13,159 training and validation claims released. For each policy, there are 1,490 locked-validation records in each of five partitions. The rows saved reflect the candidate scores, calibration, rank, modality, gold membership and selection decisions.
 
-The AVerImaTeC ranked bundles contain 94,085 training and 18,240 development candidates. The train-only freeze, pre-join development ranking, locked records, and recomputed report have SHA-256 prefixes \texttt{36e4210a}, \texttt{b24739c9}, \texttt{eec62a20}, and \texttt{0751ce76}, respectively. Each seed's fixed-policy development export contains 152 predictions in the official schema. The exports remained local.
+The AVerImaTeC ranked bundles have 94,085 training and 18,240 development candidates. The train-only freeze, pre-join development ranking, locked records, and recomputed report have the following SHA-256 prefixes, respectively: \texttt{36e4210a}, \texttt{b24739c9}, \texttt{eec62a20}, \texttt{0751ce76}. Each seed's fixed-policy development export contains 152 predictions in the official schema. The exports remained local.
 
 \subsection{External Evaluation Path}
 \label{sec:external}
 
-The external protocol uses the static multimodal store released for the AVerImaTeC shared task\footnote{Cao R, Chen Y, Deng Z, et al. (2026), The Automatic Verification of Image-Text Claims (AVerImaTeC) Shared Task, FEVER, pp. 74--90. \href{https://doi.org/10.18653/v1/2026.fever-1.6}{doi:10.18653/v1/2026.fever-1.6}.} and refits the policy pipeline using AVerImaTeC training claims. Gold-source membership is joined after the label-blind ranking is written and hashed.
+The external protocol is based on the static multimodal store that was released for the AVerImaTeC shared task\footnote{Cao R, Chen Y, Deng Z, et al. (2026), The Automatic Verification of Image-Text Claims (AVerImaTeC) Shared Task, FEVER, pp. 74--90. \href{https://doi.org/10.18653/v1/2026.fever-1.6}{doi:10.18653/v1/2026.fever-1.6}.} and refits the policy pipeline with AVerImaTeC training claims. Gold-source membership is joined after the label-blind ranking is written and hashed.
 
-There are 529,580 text and 81,817 image candidates for training and 101,289 text and 49,617 image candidates for development in the organiser archives. The 5-seed training protocol was agreed prior to preparing for development. All 152 development claims were then evaluated by a single locked run. The retained 100-text/20-image pool reaches 25.48\% of exact annotated sources, fully reaches 12.50\% of claims, and reaches none for 59.87\% of claims. Exact-source Recall@10, @20, @50, and @100 is 5.26\%, 6.96\%, 11.43\%, and 23.78\%.
+In the organiser archives there are 529,580 text and 81,817 image candidates for training and 101,289 text and 49,617 image candidates for development. The five-seed training protocol was agreed before development preparation. Then a single locked run was used to assess all 152 development claims. The retained 100-text/20-image pool reaches 25.48\% of exact annotated sources, fully reaches 12.50\% of claims, and reaches none for 59.87\% of claims. Exact-source Recall@10, @20, @50, and @100 is 5.26\%, 6.96\%, 11.43\%, and 23.78\%.
 
-The calibrated expected-F1 ablation is the only selector comparison to clear its full gate (Table~\ref{tab:external-decision-audit}). Its effect is $+0.05316$ with simultaneous interval $[0.02207,0.08852]$. Expected-F1 returns 3.20 identities versus 1.17 for thresholding, missing the compactness gate. The switch interval crosses zero and the verifier safeguard fails. The frozen rule therefore selects the train-selected fixed family.
-
-\subsection{Semantic Evaluation Settings}
-\label{sec:semantic-repro}
-
-We used the instruction-tuned Gemma-3-27B checkpoint (revision prefix \texttt{005ad3404e59}) in bfloat16 and the shared-task evaluator (revision prefix \texttt{f6f361d2fc5a}) on one RTX 4090 with CPU offload. The adapter uses the organizer prompts and generation settings with a deterministic seed per claim reference and ordered prediction. It reuses 432 question--answer conversions and 1,318 unique evidence-set judgments across 3,800 output cases. Generation took 237.1 hours summed across the calls. The run record retains the full revisions and artifact hashes.
-
-The organizer scorer can award reference-side recall for textual matches when either side lacks images. The evaluated selections contain no images. Visual calls involving reference images therefore provide no measurement of retrieved image quality. The adapter excluded seven malformed or out-of-range match pairs. All 1,318 judgments included the expected headers, and nine image ratings could not be parsed as integers. These nine ratings received no match credit under the scorer. The verification report independently recomputes the two score conventions from saved ratings and checks every output against the frozen cases.
+The calibrated expected-F1 ablation is the only selector comparison that clears its full gate (Table~\ref{tab:external-decision-audit}). Its effect is $+0.05316$ with simultaneous interval $[0.02207,0.08852]$. Expected-F1 returns 3.20 identities compared to 1.17 for thresholding, which fails the compactness gate. The switch interval crosses zero and the verifier safeguard fails. The frozen decision rule therefore selects the train-selected fixed family.
 
 \par\medskip
 \noindent\begin{minipage}{\columnwidth}
@@ -144,12 +141,21 @@ Blind test predictions or leaderboard submission generated & no \\
 \end{tabular}
 \end{minipage}\par
 
+\subsection{Semantic Evaluation Settings}
+\label{sec:semantic-repro}
 
-\subsection{Additional Tables and Figures}
+The checkpoint we used was the Gemma-3-27B instruction-tuned checkpoint (revision prefix \texttt{005ad3404e59}) in bfloat16 and the shared-task evaluator (revision prefix \texttt{f6f361d2fc5a}) on a single RTX 4090 with CPU offload. The adapter leverages the organizer prompts and generation settings, deterministically seeded per claim reference and ordered prediction. It contains 432 re-used question-answer conversions and 1,318 unique evidence-set judgments in 3,800 output cases. The total sum of hours taken for the generations was 237.1 hours. The run record retains the full revisions and artifact hashes.
+
+The organizer scorer can award reference-side recall for textual matches when either side lacks images. The assessed selections do not include any images. Visual calls with reference images thus do not offer any measurement of the quality of the retrieved images. Seven malformed or out of range match pairs were excluded by the adapter. 1,318 judgments were received, all with the expected headers, and nine image ratings were not able to be converted to integers. These nine ratings did not receive any match credit in the scorer. The verification report independently calculates both score conventions from saved ratings, and verifies all output against the frozen cases.
+
+
+
+
+\subsection{Run Environment and Diagnostic Results}
 \label{sec:additional-tables}
 
 Table~\ref{tab:environment} records the workstation and run settings.
-On the recorded workstation, weighted retrieval took 9.5 seconds, packet construction 8.4 seconds, the base selector evaluation 158.8 seconds, completeness switching 334.8 seconds, and verifier evaluation 246.9 seconds. AVerImaTeC organizer-store preparation took 50.5 minutes for training and 21.2 minutes for development. The locked five-seed comparison took 19 seconds after preparation. Preparation includes text encoding, cross-encoder reranking, and SigLIP2 scoring on candidate images. One 144-megapixel development image triggered a PIL warning and was processed without exclusion or fallback. These are local wall-clock measurements.
+The recorded workstation measured a time of 9.5 seconds for weighted retrieval, 8.4 seconds for packet construction, 158.8 seconds for evaluation of the base selector, 334.8 seconds for completeness switching, and 246.9 seconds for verifier's evaluation. The AVerImaTeC organiser-store preparation was 50.5 minutes for training and 21.2 minutes for development. After preparation, the locked 5-seed comparison took 19 seconds. Preparation involves text encoding, cross-encoder reranking, and scoring candidate images with SigLIP2. One 144-megapixel development image was processed without exclusion or fallback, and caused a PIL warning. All of these are local wall clock measures.
 
 \begin{table}[t]
 \centering
@@ -172,6 +178,8 @@ Uncertainty & 10,000 claim-aligned bootstrap resamples \\
 \end{tabular}
 \end{table}
 
+Table~\ref{tab:retrieval-matrix} reports ranked retrieval quality, and Table~\ref{tab:reachability-strata} separates selector results by packet reachability. Table~\ref{tab:calibration} reports probability errors across calibration maps. Figure~\ref{fig:calibration} compares reliability curves, and Fig.~\ref{fig:robustness} plots the effects of the diagnostic perturbations.
+
 \input{generated/retrieval_matrix}
 \input{generated/reachability_strata}
 \input{generated/calibration_summary}
@@ -188,6 +196,8 @@ Uncertainty & 10,000 claim-aligned bootstrap resamples \\
     \caption{Expected-F1 minus fixed top-5 under controlled perturbations of the diagnostic packet. Temperature changes reverse the baseline gain without changing candidate order}
     \label{fig:robustness}
 \end{figure}
+
+Figure~\ref{fig:external-summary} summarizes exact-source reachability and the locked AVerImaTeC decision comparisons. Table~\ref{tab:external-cal} gives the post hoc calibration results by modality.
 
 \begin{figure}[t]
     \centering
@@ -217,6 +227,8 @@ Combined & Raw & 18,240 & 86 & .15440 & .00469 & .48583 & .34229 & .06751 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Table~\ref{tab:cross-benchmark} compares the development findings across benchmarks. Table~\ref{tab:external-disagreement} shows where the AVerImaTeC policies return different sets.
 
 \begin{table}[t]
 \centering
@@ -255,6 +267,8 @@ Switch & 308/455 & 124/210 & 64/95 \\
 \end{table}
 
 
+Figure~\ref{fig:publication-summary} summarizes the MOCHEG retrieval, selector and verifier results. Table~\ref{tab:external-reachability} reports exact-source reachability before selection on the AVerImaTeC training and development splits.
+
 \begin{figure}[t]
     \centering
     \includegraphics[width=0.88\textwidth]{publication_confirmation_summary.pdf}
@@ -279,6 +293,8 @@ Development & 0.2548 & 0.1250 & 0.5987 & 0.2378 \\
 \end{table}
 
 
+Figure~\ref{fig:policy-decoding} shows how each evidence-set policy selects from the same ranked packet.
+
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.76\textwidth]{policy_decoding.pdf}
@@ -287,15 +303,17 @@ Development & 0.2548 & 0.1250 & 0.5987 & 0.2378 \\
 \end{figure}
 
 
+\FloatBarrier
+
 \subsection{Additional Outcome Checks}
 
-Across the eligible MOCHEG claims, the repair reduces the zero-reachability count from 3,086 to 3,027. Detailed operating-depth results appear in Table~\ref{tab:retrieval-matrix}. All selected calibration maps have positive Brier skill against a prevalence predictor in each partition; Table~\ref{tab:selected-components} lists the selected components for the initial diagnostic configuration.
+The repair decreases the number of zero-reachable claims in the eligible MOCHEG claims from 3,086 to 3,027. The detailed operating-depth results are given in Table~\ref{tab:retrieval-matrix}. The Brier skill of the selected calibration maps with the prevalence predictor is positive in each partition (see Table~\ref{tab:selected-components} for the selected components for the initial diagnostic configuration).
 
-On AVerImaTeC all 152 development claims have store candidates. The candidate loss audit traces 337 annotated claim--target identities across five seeds (1,685 target--seed instances). The 14 targets absent from the indexed store include all eight annotated image identities. The scorer packet has the full set in 80 of 760 claim--seed instances. Under fixed selection, 52 target--seed instances fall outside the scorer packet, 178 reachable instances are omitted, and 155 are selected. Among outputs with at least one selected exact target, the verifier makes 59 errors in 103 threshold outputs and 103 in 153 switch outputs. These are descriptive comparisons across subsets that vary by policy.
+On AVerImaTeC all 152 development claims have store candidates. The 337 annotated claim-target identities are traced across the five seeds (1,685 target-seed instances) in the candidate loss audit. The 14 targets absent from the indexed store include all eight annotated image identities. The complete set is included in the scorer packet (80 of 760 claim-seed instances). Fixed Selection: 52 of the target-seed instances are not in the scorer packet, 178 reachable instances are omitted, and 155 are selected. For outputs that have at least one exact-target selected, the verifier commits 59 errors in 103 threshold outputs and 103 errors in 153 switch outputs. These are descriptive comparisons among subsets that vary by policy.
 
-The two semantic scoring rules produce identical recall. The stricter repository verdict gate reduces accuracy credit for four policies. Across seeds, the uncalibrated expected-F1 policy's semantic recall ranges from 15.80\% to 18.36\%. Its published-rule evidence-gated accuracy ranges from 3.29\% to 16.45\%. Among outputs with zero exact overlap, the scorer credits matches in 166 of 558 uncalibrated and 106 of 600 calibrated expected-F1 outputs.
+Both semantics scoring rules result in the same recall. The more stringent repository verdict gate decreases accuracy credit for four policies. The range of the semantic recall of the uncalibrated expected-F1 policy across seeds is between 15.80\% and 18.36\%. Its published-rule evidence-gated accuracy ranges from 3.29\% to 16.45\%. Among expected-F1 outputs with zero exact overlap with annotated evidence, the scorer credits matches in 166 of 558 uncalibrated and 106 of 600 calibrated outputs.
 
 \subsection{Selection of Illustrative Cases}
 \label{sec:case-selection}
 
-The three examples come from the seed-13 development records and use the order of the saved reachability file. For compact exact selection we chose the first claim where calibrated expected-F1 returns one item, both expected-F1 variants have full exact recall, and uncalibrated expected-F1 returns more than one item. For semantic matching without exact overlap we chose the first fixed output with zero exact recall, positive semantic recall, and at most three reference statements, all text-only. For ranking failure we chose the first benchmark-refuted claim with one annotated identity, zero pool reachability, at most two reference statements, and zero fixed-policy semantic recall. These filters designate examples of specific outcomes. The aggregate counts in the main text give the prevalence of zero-overlap semantic matches.
+The three examples are from the seed-13 development records, and are in order of the saved reachability file. We used the first claim in which calibrated expected-F1 returns one item, and both expected-F1 variants have full exact recall, and for which uncalibrated expected-F1 returns more than one item. We selected the first fixed-policy output that had an exact recall of 0 and a positive semantic recall and no more than 3 reference statements (all text-only). We chose the first benchmark-refuted claim with one annotated identity, zero pool reachability, no more than two reference statements, and zero fixed-policy semantic recall. These filters specify instances of a certain outcome. The aggregate counts in the main text give the prevalence of zero-overlap semantic matches.

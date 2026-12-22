@@ -14,21 +14,21 @@ F_1(S_q,G_q)=\frac{2|S_q\cap G_q|}{|S_q|+|G_q|}.
 \end{equation}
 We average $F_1$ over claims and also report precision, recall, Jaccard similarity, exact-set match, and the number of selected items.
 
-The primary evidence-set population requires at least one mapped gold item. Claims without a mapped gold set remain in retrieval construction. The evidence-set average excludes them to avoid crediting empty predictions as perfect matches.
+The main evidence-set population must include at least one mapped gold item. Claims that do not have a mapped gold set will still be in retrieval construction. To not give credit to empty predictions as perfect matches, they are not included in the evidence-set average.
 
 \subsection{Dataset and Population Flow}
 
-MOCHEG supplies image-text claims, separately annotated image and text evidence, and verdict labels \cite{yao2023mocheg}. We identify the released splits and evidence corpus by content hash. The formal test annotations remain sealed.
+MOCHEG provides image-text claims, separately annotated text and image evidence, and verdict labels \cite{yao2023mocheg}. Released splits and evidence corpus are identified by content hash. Test annotations for the formal test are kept sealed.
 
-We encode 13,159 released training and validation claims for retrieval. Of these, 10,970 have a nonempty released complete-gold mapping. The primary selector evaluation uses the 1,490 eligible validation claims. Claim-group hashing assigns the training roles for fitting, calibration, model selection, and internal holdout. We create separate assignments for seeds 13, 37, 73, 101, and 137 (Table~\ref{tab:population-flow}).
+We encode 13,159 released training and validation claims for retrieval. Among these, 10,970 have a released, complete-gold mapping that is not empty. The primary selector evaluation is based on the 1,490 eligible validation claims. Claim-group hashing is used for the training roles of fitting, calibration, model selection and internal holdout. We create separate assignments for seeds 13, 37, 73, 101, and 137. Table~\ref{tab:population-flow} summarizes the evaluation populations and reachable-evidence boundary.
 
 \input{generated/population_flow}
 
 \subsection{Independent AVerImaTeC Population}
 
-AVerImaTeC uses claim-local text chunks and images from the organizer store. The official output permits up to ten evidence items and one of four labels (Supported, Refuted, Not Enough Evidence, or Conflicting Evidence/Cherrypicking) \cite{cao2026averimatecshared}. We use exact normalized URLs and released image basenames for the external diagnostics. The shared task defines a separate semantic endpoint based on reference-evidence judgments.
+AVerImaTeC adopts the claim-local text sections and images in the organiser store. There are four possible labels (Supported, Refuted, Not Enough Evidence, Conflicting Evidence/Cherrypicking) and the official output allows for up to ten evidence items \cite{cao2026averimatecshared}. The external diagnostics are performed with exact normalized URLs and released image basenames. The shared task consists of a semantic endpoint that is derived from a reference--evidence judgment.
 
-We use all 793 released training claims and reserve 152 development claims for the locked comparison. The training label counts are 756 Refuted, 18 Not Enough Evidence, 13 Supported, and six Conflicting. The corresponding development counts are 141, six, four, and one. We fit all components using the AVerImaTeC training roles.
+All 793 training claims are utilized and 152 development claims are used for the locked comparison. There are 756 Refuted, 18 Not Enough Evidence, 13 Supported and six Conflicting training labels. The corresponding development counts are 141, 6, 4 and 1. We fit all components using the AVerImaTeC training roles.
 
 For an external claim, $G_q$ contains annotated evidence identities and $C_q$ contains candidates from the frozen organizer store. We compute \eqref{eq:set-f1} on source identities. An alternative page with valid evidence and a different normalized URL receives zero credit under exact matching.
 
@@ -38,4 +38,4 @@ The packet oracle selects all available gold items, $C_q \cap G_q$. Its $F_1$ bo
 
 \subsection{Leakage Controls}
 
-We write and hash the candidate ranks before joining gold identifiers. Within the training roles, the joined labels support scorer fitting, calibration, and policy selection. The AVerImaTeC training runner accepts only training rows. Its locked development runner verifies the committed configuration and artifact hashes before loading validation rows. We verify formal-test seals and access flags before and after both benchmarks' outcome-bearing runs.
+The candidate ranks are written and hashed before gold identifiers are joined. The joined labels are used for scorer fitting, calibration and policy selection within the training roles. The AVerImaTeC training runner will only consider training rows. Its development runner verifies the committed configuration and artifact hashes before the validation rows are loaded. Formal-test seals and access flags are checked prior to and following the outcome runs of both benchmarks.

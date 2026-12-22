@@ -1,6 +1,6 @@
 ABSTRACT
 
-A fact checking system needs to pick out evidence in support of its judgment within a reasonable fact review envelope. We compare fixed selection and adaptive selection policies for matched retrieval and scoring on two development benchmarks. For MOCHEG, the expected F1 is 3.61 items/claim at 0.1815 evidence F1, and it is 5.26 items at 0.1864 evidence F1 for thresholding. The ranked pool on AVerImaTeC does not include any of the annotated source identities for 91 of 152 claims. The exact-source F1 score is higher than the mean set by 5.32 percentage points (adjusted interval [2.21, 8.85]) with a mean set of 9.93 items, after calibration to expected F1. Recall is classified as both a matching criteria. Semantic recall drops from 17.03% to 9.05% in the evaluation of the frozen text selections in Gemma-3-27B. The completeness-aware switch has inconclusive superiority results with respect to thresholding and an external verdict interval that is below the prespecified non-inferiority margin. When viewed together, these results indicate why it is important to report the contents of what can be retrieved by policy, the number of pieces of evidence a selector can retrieve, and the impact on verdicts.
+A fact checking system needs to pick out evidence in support of its judgment within a reasonable fact review envelope. We compare fixed selection and adaptive selection policies for matched retrieval and scoring on two development benchmarks. For MOCHEG, calibrated expected-F1 returns 3.61 items/claim at 0.1815 evidence F1, compared with 5.26 items at 0.1864 evidence F1 for thresholding. The ranked pool on AVerImaTeC does not include any of the annotated source identities for 91 of 152 claims. Calibrating expected-F1 reduces the mean set from 9.93 to 3.20 items and raises exact-source F1 by 5.32 percentage points (adjusted interval [2.21, 8.85]). Recall drops under both matching criteria. Semantic recall drops from 17.03% to 9.05% when Gemma-3-27B evaluates the frozen text selections. The completeness-aware switch has inconclusive superiority results with respect to thresholding and an external verdict interval that extends below the prespecified non-inferiority margin. When viewed together, these results indicate why it is important to report what retrieval makes available, the number of pieces of evidence a selector returns, and the impact on verdicts.
 
 KEYWORDS
 
@@ -8,136 +8,136 @@ Multimedia information retrieval, multimodal fact-checking, evidence selection, 
 
 1. INTRODUCTION
 
-It's important for a fact-checker to have a list of facts that is short enough to check and long enough to reach a conclusion. Take into account a picture that has been used in a falsely attributed post. The selection policy does not affect sources that have not yet been retrieved by the system, and the system cannot recover any such source. Returning the correct URL does not imply that the excerpt chosen in the system supports the verdict, if it is retrieved or not. MOCHEG captures this task with image-text claims, annotations for text and image evidence and three-way verdict.
+It's important for a fact-checker to have a list of facts that is short enough to check and long enough to reach a conclusion. Take into account a picture that has been used in a misleading post. Changing the selection policy cannot recover a source that the system never retrieved. Returning the correct URL does not imply that the excerpt chosen in the system supports the verdict. MOCHEG captures this task with image-text claims, annotations for text and image evidence and three-way verdict.
 
-Fixed top-k rule returns the same number of items for each claim. Using the ranked prefix that maximises the expected evidence F1, a probability threshold, or a set size that is predicted, are all options for an adaptive policy. More than rank is at stake for these decisions. Memahakun normalisasi training data dapat mempengaruhi prior yang efektif untuk sparse evidence labels dan dapat mempengaruhi membership probability. Even when the order of the candidates remains the same, a calibration map can alter those probabilities.
+Fixed top-k rule returns the same number of items for each claim. Using the ranked prefix that maximises the expected evidence F1, a probability threshold, or a set size that is predicted, are all options for an adaptive policy. More than rank is at stake for these decisions. Balancing the training data can change the effective prior for sparse evidence labels and distort membership probabilities. Even when the order of the candidates remains the same, a calibration map can alter those probabilities.
 
-A review of policies for providing shared candidate packets and tracking the loss of annotated targets. We also perform a test on a completeness-aware switch that based on the estimated packet coverage it chooses between thresholding or expected-F1. For comparing the evidence overlap with downstream utility, we use a shared verifier to evaluate the evidence selections. In AVerImaTeC, we also use the semantic evaluator from the benchmark for the frozen outputs, thus enabling the source identity and the information contained in the excerpt to be evaluated separately (Fig. 1).
+We compare policies on shared candidate packets and track the loss of annotated targets. We also perform a test on a completeness-aware switch that chooses between thresholding and expected-F1 based on estimated packet coverage. To distinguish evidence overlap from downstream utility, we use a shared verifier to evaluate the evidence selections. In AVerImaTeC, we also use the semantic evaluator from the benchmark for the frozen outputs, thus enabling the source identity and the information contained in the excerpt to be evaluated separately (Fig. 1).
 
 We inquire about the impact of retrieval and calibration on the set size – evidence quality tradeoff and whether the evidence overlap benefits verdict performance. The study makes three comparisons.
 Exact-target reachability is measured and a prespecified reranking (label-blind) change is tested on MOCHEG. On AVerImaTeC we track losses from the indexed store to final selection.
 We evaluate and compare fixed and adaptive policies for matched retrieval and scoring, measure the impact of calibration on the expected-F1 operating point and try the completeness-aware switch with a shared-verifier safeguard.
-All of the source identity and automated semantic matching is done on the same set of outputs from the frozen AVerImaTeC. This indicates that differences that follow the precision-recall trade-off are indicated, and source overlap and reference coverage are split.
+We compare source identity and automated semantic matching on the same frozen AVerImaTeC outputs. This shows which differences follow the precision-recall trade-off and where source overlap and reference coverage diverge.
 
 2. RELATED WORK
 
-Evidence-based verification is a fusion of retrieval, evidence assessment and verdict prediction. These evaluations are influenced by domain, modality coverage and by labels. The text benchmarks include scientific, multi-document, public-health and multilingual claims. When retrieving documents, there are issues of freshness and attribution.
+Evidence-based verification is a fusion of retrieval, evidence assessment and verdict prediction. These evaluations are influenced by domain, modality coverage and label design. The text benchmarks include scientific, multi-document, public-health and multilingual claims. When retrieving documents, there are issues of freshness and attribution.
 
 Multimodal detectors include post-level pooling, attention, fusion and alignment. Inconsistency and out-of-context imagery is discussed in the context of local and global agreement, contextual mismatch and manipulation. We are interested in the set of external evidence which a reviewer can check for each claim.
 
 Multimodal evidence retrieval
 
-The nearest studies are compared in table 1. MEVER combines evidence retrieved from a graph, RED-DOT re-ranks external candidates, and the utility-oriented and selective-retrieval methods have different ways of re-ranking or obtaining evidence. AVerImaTeC requires the coverage of evidence to award a verdict. It has various acquisition methods, such as iterative hybrid retrieval and reverse image search. In the comparison of selection policies the candidate packet is fixed.
+The nearest studies are compared in table 1. MEVER combines retrieved evidence in a graph, RED-DOT re-ranks external candidates, and the utility-oriented and selective-retrieval methods have different ways of ranking or obtaining evidence. AVerImaTeC conditions verdict credit on evidence coverage. Its systems use various acquisition methods, such as iterative hybrid retrieval and reverse image search. In the comparison of selection policies the candidate packet is fixed.
 
-Attributing evidence and making decisions using a scale.
+Evidence attribution and calibrated decisions
 
-Scientific verification benchmarks identifies evidence in passages, figures and tables. Rationale and citation supported studies check spans or sources against predictions and/or created statements. We evaluate source identification and coverage of semantic references. Calibration is about a different question. A score can rank candidates according to their membership correctly but return unreliable membership probabilities. This is important if thresholds or expected utilities are used to decide upon the number of items to return.
+Scientific verification benchmarks identifies evidence in passages, figures and tables. Rationale and citation supported studies assess spans or sources that support predictions or generated statements. We evaluate source identity and coverage of semantic references. Calibration is about a different question. A score can rank candidates according to their membership correctly but return unreliable membership probabilities. This is important if thresholds or expected utilities are used to decide upon the number of items to return.
 
 3. Problem Definition & Data
 
 3.1 Task
 
-The full set of evidence for each claim is provided by the benchmark annotations. There are up to 40 text and 20 image candidates in the ranked MOCHEG candidate packet. This packet is sent by the selector who will return a subset. In addition to reporting the precision and recall, we report exact evidence F1 over claims, Jaccard similarity, exact-set match, and number selected items.
+The full set of evidence for each claim is provided by the benchmark annotations. There are up to 40 text and 20 image candidates in the ranked MOCHEG candidate packet. The selector returns a subset from this packet. In addition to reporting the precision and recall, we report mean exact evidence F1 over claims, Jaccard similarity, exact-set match, and the number of selected items.
 
-The main evidence-set population must include at least an item of gold that has been mapped. Claims that do not have a mapped gold set will still be in retrieval construction. To not give credit to empty predictions as perfect matches, they are not included in the evidence-set average.
+The main evidence-set population must include at least one mapped gold item. Claims that do not have a mapped gold set will still be in retrieval construction. To not give credit to empty predictions as perfect matches, they are not included in the evidence-set average.
 
-The definition of a dataset and of a population flow.
+3.2 Dataset and Population Flow
 
-MOCHEG provides claims, evidence text and evidence images separately annotated, and verdict labels. Released splits and evidence corpus is identified by content hash. Test annotations for the formal test are kept sealed.
+MOCHEG provides image-text claims, separately annotated text and image evidence, and verdict labels. Released splits and evidence corpus is identified by content hash. Test annotations for the formal test are kept sealed.
 
-We encode released training and validation claims for retrieval: 13,159. Among these, 10,970 have a released, complete-gold mapping that is not empty. The main evaluation of the primary selector is based on the 1,490 claims that are still in the validation list. Claim-group hashing is used for the training roles of fitting, calibration, model selection and internal holdout. We create separate assignments for seeds 13, 37, 73, 101, and 137 (Table 2).
+We encode released training and validation claims for retrieval: 13,159. Among these, 10,970 have a released, complete-gold mapping that is not empty. The primary selector evaluation is based on the 1,490 eligible validation claims. Claim-group hashing is used for the training roles of fitting, calibration, model selection and internal holdout. We create separate assignments for seeds 13, 37, 73, 101, and 137 (Table 2).
 
 3.3 Independent AVerImaTeC Population
 
 AVerImaTeC adopts the claim local text sections and images in the organiser store. There are four possible labels (Supported, Refuted, Not Enough Evidence, Conflicting Evidence/Cherrypicking) and the official output allows for up to ten evidence items. The external diagnostics are performed with exact normalized urls and released image basenames. The shared task consists of a semantic endpoint that is derived from a reference–evidence judgment.
 
-All 793 training claims are utilized and 152 development claims are used for the locked comparison. There are 756 Refuted, 18 Not Enough Evidence, 13 Supported and six Conflicting training labels. The development corresponding to these are 141, 6, 4 and 1. We fit all components using the AVerImaTeC training roles.
+All 793 training claims are utilized and 152 development claims are used for the locked comparison. There are 756 Refuted, 18 Not Enough Evidence, 13 Supported and six Conflicting training labels. The corresponding development counts are 141, 6, 4 and 1. We fit all components using the AVerImaTeC training roles.
 
 If it's an external claim, the gold set will have annotated evidence identities and the candidate packet will have candidates from the frozen organizer store. We calculate evidence F1 on the identities of the sources. In the case of an alternate page, with proper evidence and different normalized URL, no credit is given for exact matching.
 
 3.4 Reachability
 
-The packet oracle chooses all the available gold items. It is F1 which bounds exact-match evidence F1 for any subset of that packet. Complete-gold coverage is the percentage of the number of packets that include all gold items in the number of eligible claims. Claims with no gold items in the packet count towards the 0-reachable count since each selector gets 0 exact recall for these claims.
+The packet oracle chooses all the available gold items. Its F1 bounds exact-match evidence F1 for any subset of that packet. Complete-gold coverage is the percentage of eligible claims whose packets include all gold items. Claims with no gold items in the packet count towards the 0-reachable count since each selector gets 0 exact recall for these claims.
 
 3.5 Leakage Controls
 
-The candidate ranks are written and hashing is done before gold identifiers. The joined labels are used for scorer fitting, calibration and policy selection within the training roles. The AVerImaTeC training runner will only consider training rows. Its development runner is locked to ensure that the configuration and artifact hashes being committed are verified before the validation rows are loaded. Formal-test seals and access flags are checked prior to and following the outcome runs of both benchmarks.
+The candidate ranks are written and hashed before gold identifiers are joined. The joined labels are used for scorer fitting, calibration and policy selection within the training roles. The AVerImaTeC training runner will only consider training rows. Its development runner verifies the committed configuration and artifact hashes before the validation rows are loaded. Formal-test seals and access flags are checked prior to and following the outcome runs of both benchmarks.
 
 4. METHOD
 
-The Label-Blind retrieval and Weighted Fusion approach: 4.1
+4.1 Label-Blind Retrieval and Weighted Fusion
 
-The text branch is a mixture of BGE-M3 dense retrieval and BM25 and has a cross-encoder rank. The image branch does image similarity via SigLIP2 and normalized name similarity. The configuration fixes the model revisions.
+The text branch is a mixture of BGE-M3 dense retrieval and BM25 and has a cross-encoder rank. The image branch uses SigLIP2 image-text similarity and dense similarity to normalized filenames. The configuration fixes the model revisions.
 
-Weighted rank fusion is a combination of dense-lexical fused rank and cross-encoder rank, which is used for text. For images these are the SigLIP2 and file name ranks. Training-role packet-oracle F1 uses 0.50 for both its branches protected by the operating-depth recall. We hash the rankings before we add gold labels, and provide all 40 text and 20 image candidates for each policy.
+Weighted rank fusion is a combination of dense-lexical fused rank and cross-encoder rank, which is used for text. For images these are the SigLIP2 and file name ranks. Training-role packet-oracle F1 selects a weight of 0.50 for both branches, subject to operating-depth recall safeguards. We hash the rankings before we add gold labels, and provide the top 40 text and 20 image candidates for each policy.
 
-Retrieval of Organizer/Store for EE.
+4.2 Organizer-Store Retrieval for External Evaluation
 
-On AVerImaTeC we normalize the organizer-store text to deterministic claim-conditioned excerpts up to 1500 characters. The top 100 of the pinned BGE cross-encoder reranking is fused with BM25 and BGE-M3 using equal-weight reciprocal-rank fusion (with constant 60). Equal-weight RRF is a combination of SigLIP2 and BGE rank (over normalized filenames) for candidate images. The text branch keeps text that is copied from a reverse-image-search webpage.
+On AVerImaTeC we normalize the organizer-store text to deterministic claim-conditioned excerpts up to 1500 characters. Equal-weight reciprocal-rank fusion (with constant 60) combines BM25 and BGE-M3, and the pinned BGE cross-encoder reranks the top 100. Equal-weight RRF is a combination of SigLIP2 and BGE rank (over normalized filenames) for candidate images. The text branch keeps text that is copied from a reverse-image-search webpage.
 
-Each candidate identifier is a hash of the claim, normalized source, modality, content hash and local ordinal. We are adding up to 100 text and 20 image ranks that are frozen and then hashed before being added to exact-source targets. Each of the five seeds chooses a packet of 50 text, 10 images. Coverage is measured with respect to the store provided by organizer queries when creating the store.
+Each candidate identifier is a hash of the claim, normalized source, modality, content hash and local ordinal. We freeze and hash up to 100 text and 20 image ranks before joining exact-source targets. Each of the five seeds chooses a packet of 50 text, 10 images. Coverage is measured with respect to the supplied store, which the organizers constructed partly using annotated questions.
 
 4.3 Membership Scorers
 
 Retrieval scores and rank, modality, token count, available evidence count and duplicate-group counts are used by the membership scorer. For logistic scoring the mean and scale are taken from the fitting role. We report results for a shared scorer, separate modality scorers and a shared scorer with the full feature vector, which contains cross-encoder scores. Both class-balanced and unbalanced L2-regularized binary cross-entropy models are fit. The effective class prior is changed using balancing and the outputs of the same are used as the respective ranking scores before calibration.
 
-A modality-specific calibration map will be used to map the logit scale score to the membership probability used by the decision policy. We fit one map per modality, and use the calibration split to do this. Candidates include identity, temperature scaling, an intercept-only prior correction, Platt scaling, beta calibration with the log of the score and of its complement, and isotonic regression. Average precision is used for model selection in terms of ranking and Brier score for the selection of the probability map. Negative log-likelihood (NLL), expected calibration error (ECE), predicted versus observed prevalence and Brier skill against the prevalence predictor are also reported.
+A modality-specific calibration map will be used to map the logit scale score to the membership probability used by the decision policy. We fit one map per modality, and use the calibration split to do this. Candidates include identity, temperature scaling, an intercept-only prior correction, Platt scaling, beta calibration with the log of the score and the log of its complement, and isotonic regression. On the model-selection split, average precision is used to assess ranking and Brier score to select the probability map. Negative log-likelihood (NLL), expected calibration error (ECE), predicted versus observed prevalence and Brier skill against the prevalence predictor are also reported.
 
 4.4 Evidence-Set Policies
 
-The top k (on MOCHEG top-5) will be the fixed rule. Thresholding includes candidates that pass through the probability threshold and down to the item cap, and if no candidate passes through the threshold, it returns the top-ranked candidate. Learned count makes a prediction about the length of prefix. The rules are explained and the search grids are listed in Online Resource 1.
+The top k (on MOCHEG top-5) will be the fixed rule. Thresholding includes candidates at or above the probability threshold up to the item cap, and if none qualifies, it returns the top-ranked candidate. Learned count makes a prediction about the length of prefix. The rules are explained and the search grids are listed in Online Resource 1.
 
 4.4.1 Expected-F1 decoding
 
-We score candidates based on probability, which we then calibrate. The decoder assumes that the candidates' memberships are independent Bernoulli events. If a packet is not empty, it selects the prefix which has the largest expected F1 up to the item cap. The cap is 60 on MOCHEG, and 10 on AVerImaTeC.
+We rank candidates by calibrated probability. The decoder assumes that the candidates' memberships are independent Bernoulli events. If a packet is not empty, it selects the prefix which has the largest expected F1 up to the item cap. The cap is 60 on MOCHEG, and 10 on AVerImaTeC.
 
-Two Poisson-binomial recurrence can be used to compute the distributions of the number of relevant items within the prefix and outside the prefix, and the expected F1. Ties work in favour of the shorter prefix. The size penalty and (optionally) the same-source redundancy penalty are subtracted from the ablations. The penalty ranges are provided in Online Resource 1.
+Two Poisson-binomial recurrences are used to compute the distributions of the number of relevant items within the prefix and outside the prefix, and the expected F1. Ties work in favour of the shorter prefix. In the ablations, a size penalty and optionally a same-source redundancy penalty are subtracted from the expected F1 utility. The penalty ranges are provided in Online Resource 1.
 
 4.5 Packet-Completeness-Aware Switching
 
-The results of the diagnosis lead to an estimated probability, using logistic analysis, that the packet contains all gold items. It adopts 10 features obtained from candidate probabilities, modality, rank agreement and thresholding and expected-F1 set sizes. Fitting claims in standardisation and L2 fitting. The cutoff is decided by model-selection claims.
+The results of the diagnosis lead to an estimated probability, using logistic analysis, that the packet contains all gold items. It adopts 10 features obtained from candidate probabilities, modality, rank agreement and thresholding and expected-F1 set sizes. Standardisation and L2 fitting use the fitting claims. The cutoff is decided by model-selection claims.
 
-When the estimated packet completeness reaches expected-F1, the switch uses expected-F1, and thresholding otherwise. The MOCHEG partitions all five choose a cutoff of 0.50. The switch is based on the best fit estimation of the features at evaluation.
+When the estimated packet completeness reaches the cutoff, the switch uses expected-F1, and thresholding otherwise. All five MOCHEG partitions choose a cutoff of 0.50. At evaluation, the switch uses the fitted estimate from the candidate features.
 
 4.6 External Refitting
 
-On AVerImaTeC we refit every part that is utilized with the training roles. The balanced scorer can get up to 40 deterministic negatives per fitting claim. The completeness model is based on claims of the calibration role and the cutoff is decided by the model-selection claims. All out-of-country policies have a 10 item cap. Policies are sharing retrieval/scorer outputs within each benchmark. The uncalibrated one applies expected-F1 to the raw scores.
+On AVerImaTeC we refit every part using the training roles. The balanced scorer can get up to 40 deterministic negatives per fitting claim. The completeness model is based on claims of the calibration role and the cutoff is decided by the model-selection claims. All external policies have a 10 item cap. Policies are sharing retrieval/scorer outputs within each benchmark. The uncalibrated one applies expected-F1 to the raw scores.
 
 4.7 Shared Verifier
 
-The verifier implements a common architecture, training set, features and optimizer to isolate the verdict effect of the evidence sets. Major two-layer multilayer perceptron (MLP) parameters are 64 ReLU hidden units, inverse-frequency class weights, full-batch Adam epochs of 300, learning rate of 0.01 and L2 coefficient of 0.001 on MOCHEG. Training is done with the unique fixed, threshold and expected-F1 sets generated by fitting claims. The capacity control used is logistic regression. The results of this comparison between threshold and switch evidence on 1490 shared validation claims on five seeds are shown.
+The verifier implements a common architecture, training set, features and optimizer to isolate the verdict effect of the evidence sets. Major two-layer multilayer perceptron (MLP) parameters are 64 ReLU hidden units, inverse-frequency class weights, full-batch Adam epochs of 300, learning rate of 0.01 and L2 coefficient of 0.001 on MOCHEG. Training is done with the unique fixed, threshold and expected-F1 sets generated for fitting claims. The capacity control used is logistic regression. The results of this comparison between threshold and switch evidence on 1490 shared validation claims on five seeds are shown.
 
-AVerImaTeC (four-class MLP) is trained with a single 64-unit ReLU layer, and 400 full-batch optimization steps with the same learning rate, class weighting and L2 coefficient. The capacity control is balanced multinomial logistic regression. Features summarising the candidate means, maxima and standard deviations, size of the set, modality fractions and number of distinct domains. We use the already fitted verifier to compute verdicts for the frozen fixed-policy export. Both benchmarks use a macro-F1 non-inferiority margin of -0.01.
+On AVerImaTeC, the four-class MLP is trained with a single 64-unit ReLU layer, and 400 deterministic full-batch optimization steps with the same learning rate, class weighting and L2 coefficient. The capacity control is balanced multinomial logistic regression. Features summarise the candidate means, maxima and standard deviations, size of the set, modality fractions and number of distinct domains. We use the already fitted verifier to compute verdicts for the frozen fixed-policy export. Both benchmarks use a macro-F1 non-inferiority margin of -0.01.
 
 5. EXPERIMENTAL DESIGN
 
 5.1 Frozen Development Comparisons
 
-Prior to the bounded retrieval repair, switch, and verifier evaluation, we froze MOCHEG's diagnostic configuration. The validation split that it did earlier was used in development. We have performed a train-only manifest and hash of inputs before dev data preparation and one locked comparison for all 152 claims for AVerImaTeC. Each seed (13, 37, 73, 101, 137) assigns external training claims to fitting (55%), calibration (15%), model selection (15%), and internal holdout (15%). Formal test splits are both sealed. The freezes, search settings, diagnostic perturbations and run environment are recorded in Online Resource 1.
+Prior to the bounded retrieval repair, switch, and verifier evaluation, we froze MOCHEG's diagnostic configuration. Earlier MOCHEG development used its validation split. For AVerImaTeC, we committed the train-only manifest and input hashes before preparing development data, then ran one locked comparison on all 152 claims. Each seed (13, 37, 73, 101, 137) assigns external training claims to fitting (55%), calibration (15%), model selection (15%), and internal holdout (15%). Formal test splits are both sealed. The freezes, search settings, diagnostic perturbations and run environment are recorded in Online Resource 1.
 
 5.2 Prespecified Comparisons
 
-The primary outcome is Exact evidence F1 (mean claim level). We use 10,000 claim-level bootstrap draws and average over 5 partitions within claims. On MOCHEG, the superiority of switch over thresholding is defined by an F1 gain superior or equal to 0.010, a positive paired 95% lower bound and positive effects for all the partitions, and a smaller set than thresholding. The -0.010 verifier macro-F1 non-inferiority margin is for the aggregate and each seed.
+The primary outcome is Exact evidence F1 (mean claim level). We use 10,000 claim-level bootstrap draws and average paired differences over 5 partitions within each claim. On MOCHEG, the superiority of switch over thresholding is defined by an F1 gain superior or equal to 0.010, a positive paired 95% lower bound and positive effects for all the partitions, and a set no larger than thresholding. The -0.010 verifier macro-F1 non-inferiority margin is for the aggregate and each seed.
 
-The four contrasts in Table 7 are evaluated by AVerImaTeC by Bonferroni adjusted intervals and Holm adjusted p-values, two sided. For threshold superiority, switch superiority and calibration benefit the gain must be at least 0.010 and the adjusted lower bound must be positive. The switch should also go up in every seed, and not be more than thresholding and pass the overall verifier margin of -0.010 macro-F1. Expected-F1 needs to be at least -0.010 evidence-F1 and make a minimum of 15% less items than thresholding.
+On AVerImaTeC, the four contrasts in Table 7 are evaluated using Bonferroni-adjusted intervals and two-sided Holm-adjusted p-values. For threshold superiority, switch superiority and calibration benefit the gain must be at least 0.010 and the adjusted lower bound must be positive. The switch must also improve in every seed, return no more items than thresholding, and clear the overall verifier margin of -0.010 macro-F1. Expected-F1 must clear the -0.010 evidence-F1 margin and return at least 15% fewer items than thresholding.
 
 5.3 Semantic Evaluation
 
-All 3,800 AVerImaTeC outputs for frozen claim-seed-policy were run later with the shared-task evaluator. Gemma-3-27B matches text chunks to text transformed from pairs of questions and answers that are annotated. The published rule is comprised of image similarity at least 8 and evidence recall at least 0.3 for verdict credit. The pinned repository rule has a similarity threshold of at least 9 and a recall of more than 0.4. In addition, a prediction needs to have the right verdict.
+All 3,800 frozen AVerImaTeC claim-seed-policy outputs were run later with the shared-task evaluator. Gemma-3-27B compares selected excerpts with statements converted from annotated question-answer pairs. The published rule is comprised of image similarity at least 8 and evidence recall at least 0.3 for verdict credit. The pinned repository rule has a similarity threshold of at least 9 and a recall of more than 0.4. In addition, a prediction needs to have the right verdict.
 
-For four paired semantic recall contrasts, we average the differences across the five seeds in each claim and re-sample the claims 10,000 times using a Bonferroni adjustment. The intervals give a measure of the uncertainty about the development-claim, given the frozen seeds. Precision and mean claim-level F1, that is, descriptive for repository-rule. The evaluator settings and scoring details are provided in online Resource 1.
+For four paired semantic recall contrasts, we average the differences across the five seeds in each claim and re-sample the claims 10,000 times using a Bonferroni adjustment. The intervals give a measure of uncertainty across development claims, given the frozen seeds. Repository-rule precision and mean claim-level F1 are descriptive. The evaluator settings and scoring details are provided in online Resource 1.
 
 6. MOCHEG DEVELOPMENT RESULTS
 
 6.1 Retrieval Reachability
 
-Across 10,970 eligible claims, fusion raises text Recall@40 from 0.3193 to 0.3292, packet-oracle F1 from 0.3560 to 0.3637, and complete coverage from 4.39% to 4.74%. Image Recall@20 stays at 0.2663. The repair conforms with the advancement clause. Progress on the bigger goals of +0.05 oracle F1, and 8% complete coverage is still not completed. The oracle gain is 0.604 percentage points and complete coverage increases by 0.00612 F1 when locked (Table 3).
+Across 10,970 eligible claims, fusion raises text Recall@40 from 0.3193 to 0.3292, packet-oracle F1 from 0.3560 to 0.3637, and complete coverage from 4.39% to 4.74%. Image Recall@20 stays at 0.2663. The repair conforms with the advancement clause. Progress on the bigger goals of +0.05 oracle F1, and 8% complete coverage is still not completed. On locked validation, the oracle gain is 0.00612 F1 and complete coverage increases by 0.604 percentage points (Table 3).
 
-In the original packet, expected-F1 is 0.5240 F1 (with complete coverage) versus 0.4237 for thresholding for the 79 validation claims. Thresholding is on the 1200 partially reachable claims. For all of the policies, the scores on the 211 claims without reachable gold are 0. The size of each reachability group, and the associated policy scores are shown in figure 2(a). This is a post hoc pattern which led to the switch.
+In the original packet, expected-F1 is 0.5240 F1 (with complete coverage) versus 0.4237 for thresholding for the 79 validation claims. Thresholding leads on the 1200 partially reachable claims. For all of the policies, the scores on the 211 claims without reachable gold are 0. The size of each reachability group, and the associated policy scores are shown in figure 2(a). This is a post hoc pattern which led to the switch.
 
 6.2 Calibration
 
-Isotonic regression decreases the mean Brier score for each modality and partition from 0.0847 to 0.0330 and the expected calibration score from 0.1314 to 0.0063. Scaling for temperature gives a Brier score of 0.0832. This is the same error as observed following class balancing as an intercept error. Fitted choices, reliability curve and prevalence baseline are reported in the supplement (Online Resource 1).
+Isotonic regression decreases the mean Brier score across modalities and partitions from 0.0847 to 0.0330 and the expected calibration error from 0.1314 to 0.0063. Scaling for temperature gives a Brier score of 0.0832. This is consistent with an intercept error after class balancing. Fitted choices, reliability curve and prevalence baseline are reported in the supplement (Online Resource 1).
 
 6.3 Selecting Evidence on Matched Packets
 
@@ -145,77 +145,77 @@ Table 4 shows that on the repaired packet, fixed top-5 is 0.1712 evidence F1. Ca
 
 Uncalibrated expected-F1 returns 24.90 items per claim, and achieves an F1 of 0.1288 on the same candidate packets, ranked by their respective scores. Learned count returns 31.49 items, and reaches 0.1122. These policies illustrate that a variable output budget may lead to unnecessarily large sets in the case of sparse evidence membership.
 
-The highest point estimate is for the switch (0.1877 F1, 4.70 items). Its gain over thresholding is +0.00138 (95% CI [-0.00191, 0.00462]), with a negative effect in one partition. Fails to meet prespecified superiority criteria. The zero size and redundancy penalties are selected by all partitions.
+The highest point estimate is for the switch (0.1877 F1, 4.70 items). Its gain over thresholding is +0.00138 (95% CI [-0.00191, 0.00462]), with a negative effect in one partition. The switch fails to meet prespecified superiority criteria. The zero size and redundancy penalties are selected by all partitions.
 
-The preservation of verdicts varies among different seeds.
+6.4 Verdict Preservation Varies by Seed
 
-The calibrated-threshold evidence and switch-selected evidence give the shared MLP verifier a mean macro-F1 of 0.3911 and 0.3954, respectively (Table 5). The seed-aligned paired effect is +0.00434 with a 95% interval of [-0.00277, 0.01130]. The interval crosses the null value, thus demonstrating that the aggregate non-inferiority does not demonstrate superiority but is above the frozen value, -0.010.
+The calibrated-threshold evidence and switch-selected evidence give the shared MLP verifier a mean macro-F1 of 0.3911 and 0.3954, respectively (Table 5). The seed-aligned paired effect is +0.00434 with a 95% interval of [-0.00277, 0.01130]. Aggregate non-inferiority passes because the lower bound exceeds the frozen margin of -0.010. The interval crosses zero, so superiority is unconfirmed.
 
-Either two of five seeds or one of five seeds manage to get through the barrier. The linear verifier's macro-F1 drops from 0.3787 to 0.3746 when it switches. The seed specific intervals are provided in Online Resource 1.
+Two of five seeds clear the margin individually. The linear verifier's macro-F1 drops from 0.3787 to 0.3746 when it switches. The seed specific intervals are provided in Online Resource 1.
 
-The Probability Scale of sensitivity is a scale of 6.5 to assess sensitivity to probability.
+6.5 Sensitivity to Probability Scale
 
-Expected-F1 improves by 0.0103 F1 points on the diagnostic packet compared to fixed top-5 when using text-only evidence and image-only evidence. The descriptive intervals are both to the right of zero, (Fig. 2(b)). If the scaling is done without changing the order, then the gain is also reversed: -0.0193 at temperature 0.5, -0.0221 at 2.0, and both are negative.
+On the diagnostic packet, expected-F1 gains 0.0103 F1 over fixed top-5 with text-only evidence and loses 0.0021 with image-only evidence. Both descriptive intervals exclude zero (Fig. 2(b)). Scaling probabilities without changing the order also reverses the gain: the effects are -0.0193 at temperature 0.5 and -0.0221 at 2.0, with both intervals below zero.
 
 7. AVERIMATEC DEVELOPMENT RESULTS
 
-The reachability and candidate calibration is 7.1.
+7.1 Reachability and Candidate Calibration
 
-The top-100 ranked text and top-20 ranked images candidates achieves 25.48% claim-macro exact-source recall from the ranked pool of up to 100 text and 20 images candidates. It is missing all annotations for 91 of 152 claims and some for 19 claims. Frozen calibration, on the 18,240 ranked candidates, reduces the combined Brier error from 0.15440 to 0.00455 (development prevalence baseline 0.00469), while keeping the average precision unchanged. There are no exact-positive images in the ranked pool. Online Resource 1 contains the depth and modality reachability and calibration.
+The ranked pool of up to 100 text and 20 image candidates achieves 25.48% claim-macro exact-source recall. It includes all annotated identities for 19 of 152 claims and none for 91. Frozen calibration, on the 18,240 ranked candidates, reduces the combined Brier error from 0.15440 to 0.00455 (development prevalence baseline 0.00469), while keeping the average precision unchanged. There are no exact-positive images in the ranked pool. Online Resource 1 contains the depth and modality reachability and calibration.
 
 7.2 Matched Evidence-Set Decisions
 
 The policy results are displayed in table 6. All outputs from the frozen policies are text-based, but there are images in the pool.
 
-The only one with positive adjusted lower bound is calibration ablation (Table 7). The point estimates for exact-source F1 from the calibrated expected-F1 is the highest (0.1029). In thresholding, it is not able to clear the evidence-F1 non-inferiority margin but it produces more items (3.20 vs 1.17), failing the compactness criterion. The switch enhances the ex-Source F1 over thresholding in all 5 seeds. It has an adjusted interval that crosses 0 and it returns more items than thresholding (2.71 vs 1.17).
+The only one with positive adjusted lower bound is calibration ablation (Table 7). Calibrated expected-F1 has the highest exact-source F1 point estimate (0.1029). Against thresholding, it clears the evidence-F1 non-inferiority margin but produces more items (3.20 vs 1.17), failing the compactness criterion. The switch enhances the exact-source F1 over thresholding in all 5 seeds. It has an adjusted interval that crosses 0 and it returns more items than thresholding (2.71 vs 1.17).
 
-Prespecified decision rule is the train-selected fixed family. The 10 item limit and 1500 character excerpt limit for its local development exports is still in place.
+The prespecified decision rule defaults to the train-selected fixed family. The 10 item limit and 1500 character excerpt limit for its local development exports is still in place.
 
-The 7.3 Verdict Non-Inferiority is not yet confirmed.
+7.3 Verdict Non-Inferiority Remains Unconfirmed
 
 The mean verifier macro-F1 with threshold evidence is 0.1573 and with switch evidence is 0.1444 (Table 8). The seed-aligned switch-minus-threshold effect is -0.01293 with 95% interval [-0.03242, 0.00687]. The lower limit is below the non-inferiority limit of -0.010.
 
-Both policies fail to contain the only Conflicting claim located in each of the seeds.
+Both policies miss the only Conflicting claim in every seed.
 
-Semantic Evidence and Gated Verdicts 7.4
+7.4 Semantic Evidence and Gated Verdicts
 
-Comparisons of same metrics in exact and semantic matching are shown in Figure 3. By calibrated expected-F1, precision and recall (both definitions) are increased. The descriptive point estimates for exact-source F1 improve whilst mean semantic F1 drops from 3.81% to 3.48%. The difference for semantic recall is -7.98 percentage points (with 95 percent confidence interval of [–12.07, –4.04]). This comparison involves a change in calibration, and therefore in set size.
+Comparisons of same metrics in exact and semantic matching are shown in Figure 3. Calibrated expected-F1 increases precision and reduces recall under both definitions. Exact-source F1 improves whilst mean semantic F1 drops from 3.81% to 3.48% (descriptive point estimates). The difference for semantic recall is -7.98 percentage points (adjusted interval of [–12.07, –4.04]). This comparison involves a change in calibration, and in set size.
 
-The expected-F1 of uncalibrated is the highest among all the methods in terms of semantic recall and evidence-gated verdict accuracy (Table 9). The highest Semantic F1 point estimate (2.59 items) is for fixed top-k. Gemma has 0% exact overlap for 525 of 3,035 outputs (17.3%) with at least one reference match.
+Uncalibrated expected-F1 ranks highest among all the methods in terms of semantic recall and evidence-gated verdict accuracy (Table 9). The highest semantic F1 point estimate (4.04%) is for fixed top-k, with 2.59 items. Gemma credits at least one reference match for 525 of 3,035 outputs (17.3%) with zero exact overlap.
 
-7.5 Where There's No Evidence
+7.5 Where Exact Evidence Was Lost
 
-Of the 337 annotated claim-target identities, 14 of these are not in the indexed store, 93 have a URL but lack any usable candidate text, and 153 of these are found but not part of the pool. The store contains all the annotated identities for 145 claims. This figure is reduced to 79 after the extraction of candidates, and 19 after ranking. Figure 4 plots the first loss stage for each target for the fixed policy. The biggest losses are between ranking and text extraction, prior to selection.
+Of the 337 annotated claim-target identities, 14 of these are not in the indexed store, 93 have a URL but lack any usable candidate text, and 153 are found but rank outside the pool. The store contains all the annotated identities for 145 claims. This figure is reduced to 79 after the extraction of candidates, and 19 after ranking. Figure 4 plots the first loss stage for each target for the fixed policy. The biggest losses are during ranking and text extraction, prior to selection.
 
 7.6 Illustrative Development Cases
 
-Three results of seed 13 are shown in Table 10. The URL can be annotated and the excerpt will not include important information. Full semantic credit can be given to another selected item that restates the claim as long as an alternate URL is provided. Ranked pool may even not contain the reference URL. The rules for the selection of cases are provided in Online Resource 1.
+Three results of seed 13 are shown in Table 10. The annotated URL can be selected while the excerpt omits important information. An alternate URL can receive full semantic credit even when another selected item restates the claim. Ranked pool may even not contain the reference URL. The rules for the selection of cases are provided in Online Resource 1.
 
 8. DISCUSSION
 
-Across Benchmarks 8.1 Evidence Budgets
+8.1 Evidence Budgets Across Benchmarks
 
 Calibrated expected-F1 gets 1.65 less items than thresholding on MOCHEG, and 0.48 less evidence F1 points. It gives 2.03 more different source identities on AVerImaTeC and the interval for F1 advantage crosses zero (Table 11). Operating point is dependent on the benchmark. There are differences in the candidate composition, output caps and evidence units between the two protocols, and their respective contribution remains unclear.
 
-The AVerImaTeC calibration ablation is a different story. The compact calibrated sets have high precision and the larger uncalibrated sets are more reminiscent of evidence by either rule. Matching policies for the same evidence budget would help determine the extent of the recall gap, due to set size. The complete cross benchmark comparison is provided in Online Resource 1, Table A12.
+The AVerImaTeC calibration ablation is a different story. The compact calibrated sets have higher precision and the larger uncalibrated sets recall more evidence by either rule. Matching policies for the same evidence budget would help determine how much of the recall gap is due to set size. The complete cross benchmark comparison is provided in Online Resource 1, Table A12.
 
 8.2 Quality of Evidence and Verdicts
 
-An evidence overlap change can pay off for a shorter set that still includes the annotated URL even though the retained text lacks important information. Alternate urls, however, may include information which the judge finds credible. The switch is a good example of the need to have a separate verdict measure. It has superior and higher exact-evidence F1 point estimate on both development benchmarks, and superiority is yet to be confirmed. The downstream non-inferiority finding is for the overall comparison of MOCHEG MLP and has not been confirmed on AVerImaTeC.
+Evidence overlap can reward a shorter set that still includes the annotated URL even though the retained text lacks important information. Alternate urls, however, may include information which the judge credits. The switch is a good example of the need to have a separate verdict measure. It has a higher exact-evidence F1 point estimate on both development benchmarks, and superiority is yet to be confirmed. The downstream non-inferiority finding holds for the overall MOCHEG MLP comparison and has not been confirmed on AVerImaTeC.
 
 9. LIMITATIONS AND ETHICS
 
 9.1 Limitations
 
-The original complete-reachability subgroup was discovered post hoc, as MOCHEG validation was used to inform early development. AVerImaTeC is using development claims and a store, which it has acquired, in part, with annotated questions. Exact matching may fail to identify equivalent evidence. Even if images have different names, cannot be determined whether they are visually equivalent by image basename matching. Semantic scoring is based on a single automated judge with limited agreement to human judges for text selections only versus multimodal references. We obtained no human judgments for these outputs. The external policies are just on the text selection and the development split contains only one Conflicting claim, which restricts the conclusions of visual selection and rare verdicts. Expected-F1 is based on the independence of the memberships and search for ranked prefixes, which does not sufficiently allow it to consider complementary evidence. Set size is used as a proxy for review effort and is the measure of items returned. All formal test sets are tightly closed.
+The original complete-reachability subgroup was discovered post hoc. MOCHEG validation was used to inform early development. AVerImaTeC is using development claims and a store, which it has acquired, in part, with annotated questions. Exact matching may fail to identify equivalent evidence. Image basename matching cannot determine whether images with different filenames are visually equivalent. Semantic scoring is based on a single automated judge with limited agreement to human judges for text selections only versus multimodal references. We obtained no human judgments for these outputs. The external policies select only text and the development split contains only one Conflicting claim, which restricts the conclusions of visual selection and rare verdicts. Expected-F1 is based on the independence of the memberships and search for ranked prefixes, which does not sufficiently allow it to consider complementary evidence. Set size is used as a proxy for review effort and is the measure of items returned. Both formal test sets remain sealed.
 
 9.2 Ethical Considerations
 
-The empty annotated overlap is caused by retrieval failure, incomplete annotation or equivalent evidence with other identity. Retrieved sources and their limitations should be revealed when using automated fact-checking interfaces to allow users to look under the hood. Personal, copyrighted or disturbing material may be found in web evidence. Reuse should be done in the source terms and unnecessary production of items kept to a minimum. The benchmark populations enclosed the language and community and media contexts in which the findings have been explored.
+An empty annotated overlap can be caused by retrieval failure, incomplete annotation or equivalent evidence with other identity. Retrieved sources and their limitations should be revealed when using automated fact-checking interfaces to allow users to inspect the basis of a verdict. Personal, copyrighted or disturbing material may be found in web evidence. Reuse should follow the source terms and unnecessary reproduction should be kept to a minimum. The benchmark populations bound the languages, communities and media contexts in which the findings have been explored.
 
 10. CONCLUSION
 
-The results of MOCHEG and AVerImaTeC show clearly that there are limits in the evidence selection for adaptation. Retrieval identifies the annotated sources that a selector can retrieve. Calibration varies the amount of evidence returned by expected-F1 and can be used to adjust the precision/recall tradeoff. On AVerImaTeC, exact-source F1 increases on calibration and one automated judge increases more references in the larger, uncalibrated sets. Completeness-aware switch is yet to be confirmed against thresholding on selector superiority and the external verdict safeguard. When you make comparisons on multimodal claims, report reachability, set size, precision and recall and downstream verdicts together. This clearly identifies where a policy is better and where evidence for improvement is lacking.
+The results of MOCHEG and AVerImaTeC show clearly that there are limits on adaptive evidence selection. Retrieval determines which annotated sources that a selector can recover. Calibration varies the amount of evidence returned by expected-F1 and can be used to adjust the precision/recall tradeoff. On AVerImaTeC, exact-source F1 increases on calibration and one automated judge credits more references in the larger, uncalibrated sets. Completeness-aware switch is yet to be confirmed against thresholding on selector superiority and the external verdict safeguard. When you make comparisons on multimodal claims, report reachability, set size, precision and recall and downstream verdicts together. This clearly identifies where a policy is better and where evidence for improvement is lacking.
 
 STATEMENTS AND DECLARATIONS
 
@@ -229,15 +229,15 @@ The authors have no conflicts of interest to declare.
 
 Data availability
 
-MOCHEG can be accessed from the project repository of the benchmark. The external comparison is done using the released data for training and developing AVerImaTeC and the shared-task repository. The use and reuse of the corpora and organizer-store archives is subject to the providers' terms. Aggregate diagnostics and the evaluation settings are included in Online Resource 1.
+MOCHEG can be accessed from the project repository of the benchmark. The external comparison is done using the released AVerImaTeC training and development data and the shared-task repository. The use and reuse of the corpora and organizer-store archives is subject to the providers' terms. Aggregate diagnostics and the evaluation settings are included in Online Resource 1.
 
-A program that performs calculations on the data and outputs the results.
+Code and supporting results
 
-Requests for access to the frozen configurations, analysis scripts and associated result files can be made to the corresponding author. Documents generated from the benchmarks are available subject to conditions of the providers.
+Requests for access to the frozen configurations, analysis scripts and associated result files can be made to the corresponding author. Access to benchmark-derived records is subject to the providers' terms.
 
 Author contributions
 
-Sabbir Hossain conceived and designed the study, worked out methods, performed experiments, analyzed the data and wrote and revised the manuscript. The study was under the supervision of Firoz Ahmed.
+Sabbir Hossain conceived and designed the study, implemented the methods, performed experiments, analyzed the results and wrote and revised the manuscript. The study was under the supervision of Firoz Ahmed.
 
 Supplementary information
 

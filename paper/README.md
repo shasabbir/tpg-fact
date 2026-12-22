@@ -37,8 +37,8 @@ python build_ijmir_source.py --out ../tmp/ijmir-upload
 Compress-Archive -Path ../tmp/ijmir-upload/* -DestinationPath ijmir-source.zip -Force
 ```
 
-The main PDF is 16 pages overall. The article and declarations finish on
-page 13, where the references begin. The nine-page Online Resource 1 contains
+The main PDF is 17 pages overall. The article and declarations finish on
+page 14, where the references begin. The nine-page Online Resource 1 contains
 additional reporting and accompanies the main PDF as a separate upload. See the
 [IJMIR guidelines](https://link.springer.com/journal/13735/submission-guidelines)
 for article length and supplementary-material requirements.

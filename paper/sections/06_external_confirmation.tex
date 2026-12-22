@@ -1,14 +1,6 @@
 \section{AVerImaTeC Development Results}
 \label{sec:external-results}
 
-\subsection{Reachability and Candidate Calibration}
-
-The ranked pool of up to 100 text and 20 image candidates yields 25.48\% claim-macro exact-source recall. It includes all annotated identities for 19 of 152 claims and none for 91. On the 18,240 ranked candidates, frozen calibration reduces combined Brier error from 0.15440 to 0.00455 (development prevalence baseline 0.00469), with unchanged average precision. There are no exact-positive images in the ranked pool. Online Resource~1 reports reachability and calibration by depth and modality.
-
-\subsection{Matched Evidence-Set Decisions}
-
-Table~\ref{tab:external-selectors} gives the policy results. Every frozen policy output consists entirely of text, although the pool includes images.
-
 \begin{table*}[t]
 \centering
 \caption{Exact-source results on locked AVerImaTeC development, averaged over five train-only seeds.}
@@ -46,15 +38,25 @@ Switch $-$ threshold & $+0.01555$ & $[-0.00263,\,0.03621]$ & 0.0714 & Unconfirme
 \end{tabular}
 \end{table*}
 
-Only the calibration ablation has a positive adjusted lower bound (Table~\ref{tab:external-decisions}). Calibrated expected-F1 has the highest exact-source F1 point estimate (0.1029). Against thresholding, it clears the evidence-F1 non-inferiority margin and returns more items (3.20 versus 1.17), missing the compactness criterion. The switch improves exact-source F1 over thresholding in all five seeds. Its adjusted interval crosses zero, and it returns more items than thresholding (2.71 versus 1.17).
+\subsection{Reachability and Candidate Calibration}
 
-The prespecified decision rule defaults to the train-selected fixed family. Its local development exports retain the ten-item cap and 1,500-character excerpt limit.
+The ranked pool of up to 100 text and 20 image candidates achieves 25.48\% claim-macro exact-source recall. It includes all annotated identities for 19 of 152 claims and none for 91. Frozen calibration, on the 18,240 ranked candidates, reduces the combined Brier error from 0.15440 to 0.00455 (development prevalence baseline 0.00469), while keeping the average precision unchanged. There are no exact-positive images in the ranked pool. Online Resource~1 contains the depth and modality reachability and calibration.
+
+\subsection{Matched Evidence-Set Decisions}
+
+The policy results are displayed in Table~\ref{tab:external-selectors}. All frozen policy outputs contain only text, though the pool includes images.
+
+Only the calibration ablation has a positive adjusted lower bound (Table~\ref{tab:external-decisions}). Calibrated expected-F1 has the highest exact-source F1 point estimate (0.1029). Against thresholding, it clears the evidence-F1 non-inferiority margin but produces more items (3.20 vs 1.17), failing the compactness criterion. The switch enhances the exact-source F1 over thresholding in all 5 seeds. It has an adjusted interval that crosses 0 and it returns more items than thresholding (2.71 vs 1.17).
+
+The prespecified decision rule defaults to the train-selected fixed family. The 10-item limit and 1,500-character excerpt limit remain in place for its local development exports.
+
+\FloatBarrier
 
 \subsection{Verdict Non-Inferiority Remains Unconfirmed}
 
-The mean verifier macro-F1 is 0.1573 with threshold evidence and 0.1444 with switch evidence (Table~\ref{tab:external-verifier}). The seed-aligned switch-minus-threshold effect is $-0.01293$ with 95\% interval $[-0.03242,0.00687]$. The lower bound falls below the non-inferiority margin of $-0.010$.
+The mean verifier macro-F1 with threshold evidence is 0.1573 and with switch evidence is 0.1444 (Table~\ref{tab:external-verifier}). The seed-aligned switch-minus-threshold effect is $-0.01293$ with 95\% interval $[-0.03242,0.00687]$. The lower limit is below the non-inferiority limit of $-0.010$.
 
-Both policies miss the sole Conflicting claim in every seed.
+Both policies miss the only Conflicting claim in every seed.
 
 \begin{table}[tb]
 \centering
@@ -79,7 +81,7 @@ Conflicting & 0.0000 & 0.0000 \\
 
 \subsection{Semantic Evidence and Gated Verdicts}
 
-Figure~\ref{fig:calibration-tradeoff} compares like metrics under exact and semantic matching. Calibrated expected-F1 increases precision and reduces recall under both definitions. Exact-source F1 improves, whereas mean semantic F1 changes from 3.81\% to 3.48\% (descriptive point estimates). The semantic recall difference is $-7.98$ percentage points (adjusted interval $[-12.07,-4.04]$). Calibration and set size vary together in this comparison.
+Comparisons of the same metrics in exact and semantic matching are shown in Figure~\ref{fig:calibration-tradeoff}. Calibrated expected-F1 increases precision and reduces recall under both definitions. Exact-source F1 improves whilst mean semantic F1 drops from 3.81\% to 3.48\% (descriptive point estimates). The difference for semantic recall is $-7.98$ percentage points (adjusted interval of $[-12.07,-4.04]$). This comparison involves a change in calibration, and in set size.
 
 \begin{figure*}[!t]
     \centering
@@ -88,13 +90,13 @@ Figure~\ref{fig:calibration-tradeoff} compares like metrics under exact and sema
     \label{fig:calibration-tradeoff}
 \end{figure*}
 
-Uncalibrated expected-F1 has the highest semantic recall and evidence-gated verdict accuracy (Table~\ref{tab:external-semantic}). Fixed top-$k$ has the highest semantic F1 point estimate (4.04\%) with 2.59 items. Gemma credits at least one reference match for 525 of 3,035 outputs (17.3\%) with zero exact overlap.
-
 \input{sections/averimatec_semantic_table}
+
+Uncalibrated expected-F1 ranks highest among all the methods in terms of semantic recall and evidence-gated verdict accuracy (Table~\ref{tab:external-semantic}). The highest semantic F1 point estimate (4.04\%) is for fixed top-$k$, with 2.59 items. Gemma credits at least one reference match for 525 of 3,035 outputs (17.3\%) with zero exact overlap.
 
 \subsection{Where Exact Evidence Was Lost}
 
-Among 337 annotated claim--target identities, 14 are absent from the indexed store, 93 have a URL but no usable candidate text, and 153 are discovered but rank outside the pool. The store has every annotated identity for 145 claims. The figure drops to 79 after candidate extraction and 19 after ranking. Figure~\ref{fig:external-diagnostics} traces the first loss stage for each target under the fixed policy. The largest losses occur during ranking and text extraction, before selection.
+Of the 337 annotated claim--target identities, 14 of these are not in the indexed store, 93 have a URL but lack any usable candidate text, and 153 are found but rank outside the pool. The store contains all the annotated identities for 145 claims. This figure is reduced to 79 after the extraction of candidates, and 19 after ranking. Figure~\ref{fig:external-diagnostics} plots the first loss stage for each target for the fixed policy. The biggest losses are during ranking and text extraction, prior to selection.
 
 \begin{figure*}[t]
 \centering
@@ -105,6 +107,6 @@ Among 337 annotated claim--target identities, 14 are absent from the indexed sto
 
 \subsection{Illustrative Development Cases}
 
-Table~\ref{tab:development-cases} illustrates three outcomes from seed 13. The annotated URL can survive while the excerpt omits key details. An alternate URL can receive full semantic credit even when another selected item repeats the claim. The ranked pool can also miss the reference URL entirely. Online Resource~1 gives the case selection rules.
+Three illustrative cases from seed 13 are shown in Table~\ref{tab:development-cases}. The annotated URL can be selected while the excerpt omits important information. An alternate URL can receive full semantic credit even when another selected item restates the claim. Ranked pool may even not contain the reference URL. The rules for the selection of cases are provided in Online Resource~1.
 
 \input{generated/development_cases}

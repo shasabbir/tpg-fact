@@ -1,22 +1,15 @@
 \section{Introduction}
 \label{sec:introduction}
 
-A fact-checker needs enough evidence to justify a verdict and a short enough list to review. Consider an image reused in a misleading post. If the system never retrieves the original source, changing the selection policy cannot recover that source. If the system retrieves it, returning the right URL still leaves open whether the selected excerpt supports the verdict. MOCHEG captures this task with image--text claims, annotated text and image evidence, and three-way verdicts \cite{yao2023mocheg}.
+It's important for a fact-checker to have a list of evidence that is short enough to check and long enough to reach a conclusion. Take into account a picture that has been used in a misleading post. Changing the selection policy cannot recover a source that the system never retrieved. Returning the correct URL does not imply that the excerpt chosen in the system supports the verdict. MOCHEG captures this task with image-text claims, annotations for text and image evidence and three-way verdicts \cite{yao2023mocheg}.
 
-A fixed top-$k$ rule returns the same number of items across claims. An adaptive policy can apply a probability threshold, predict a set size, or choose the ranked prefix that maximizes expected evidence F1. These decisions depend on more than rank. Balancing the training data changes the effective prior for sparse evidence labels and can distort membership probabilities. A calibration map can change those probabilities even when it preserves the candidate order \cite{silvafilho2023calibration}.
+A fixed top-$k$ rule returns the same number of items for each claim. Using the ranked prefix that maximises the expected evidence F1, a probability threshold, or a set size that is predicted, are all options for an adaptive policy. More than rank is at stake for these decisions. Balancing the training data can change the effective prior for sparse evidence labels and distort membership probabilities \cite{silvafilho2023calibration}. Even when the order of the candidates remains the same, a calibration map can alter those probabilities.
 
-We compare the policies on shared candidate packets and trace where annotated targets are lost. We also test a completeness-aware switch that chooses between thresholding and expected-F1 based on estimated packet coverage. To distinguish evidence overlap from downstream utility, we evaluate the selections with a shared verifier. On AVerImaTeC, we additionally apply the benchmark's semantic evaluator to the frozen outputs, allowing a source identity and the information carried by its excerpt to be assessed separately (Fig.~\ref{fig:architecture}).
+We compare policies on shared candidate packets and track the loss of annotated targets. We also perform a test on a completeness-aware switch that chooses between thresholding and expected-F1 based on estimated packet coverage. To distinguish evidence overlap from downstream utility, we use a shared verifier to evaluate the evidence selections. In AVerImaTeC, we also use the semantic evaluator from the benchmark for the frozen outputs, thus enabling the source identity and the information contained in the excerpt to be evaluated separately.
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{architecture.pdf}
-  \caption{Matched evidence-policy evaluation. Retrieval ranks are frozen before gold identifiers are joined. Solid arrows show decisions or training dependencies. Dashed arrows lead to evaluation outcomes. Gemma semantic matching is a later AVerImaTeC analysis of frozen selections. The formal tests remain sealed.}
-  \label{fig:architecture}
-\end{figure*}
-
-We ask how retrieval and calibration change the trade-off between set size and evidence quality, and whether better evidence overlap carries through to verdict performance. The study contributes three comparisons.
+We inquire about the impact of retrieval and calibration on the set size -- evidence quality tradeoff and whether the evidence overlap benefits verdict performance. The study makes three comparisons.
 \begin{itemize}
-    \item We measure exact-target reachability and test a prespecified, label-blind reranking change on MOCHEG. On AVerImaTeC, we trace losses from the indexed store through final selection.
-    \item We compare fixed and adaptive policies under matched retrieval and scoring, quantify how calibration changes the expected-F1 operating point, and test the completeness-aware switch against a shared-verifier safeguard.
-    \item We compare source identity and automated semantic matching on the same frozen AVerImaTeC outputs. This shows which differences follow the precision--recall trade-off and where source overlap and reference coverage diverge.
+    \item Exact-target reachability is measured and a prespecified reranking (label-blind) change is tested on MOCHEG. On AVerImaTeC we track losses from the indexed store to final selection.
+    \item We evaluate and compare fixed and adaptive policies for matched retrieval and scoring, measure the impact of calibration on the expected-F1 operating point and try the completeness-aware switch with a shared-verifier safeguard.
+    \item We compare source identity and automated semantic matching on the same frozen AVerImaTeC outputs. This shows which differences follow the precision-recall trade-off and where source overlap and reference coverage diverge.
 \end{itemize}

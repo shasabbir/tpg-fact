@@ -33,7 +33,7 @@
   \orgname{American International University-Bangladesh},
   \orgaddress{\city{Dhaka}, \country{Bangladesh}}}
 
-\abstract{A fact-checking system must select evidence that supports its verdict within a manageable review budget. We compare fixed and adaptive selection policies under matched retrieval and scoring on two development benchmarks. On MOCHEG, calibrated expected F1 returns 3.61 items per claim at 0.1815 evidence F1, compared with 5.26 items at 0.1864 for thresholding. On AVerImaTeC, the ranked pool contains none of the annotated source identities for 91 of 152 claims. Calibrating expected F1 reduces the mean set from 9.93 to 3.20 items and increases exact-source F1 by 5.32 percentage points (adjusted interval [2.21, 8.85]). Recall falls under both matching criteria. In a Gemma-3-27B evaluation of the frozen text selections, semantic recall falls from 17.03\% to 9.05\%. The completeness-aware switch has inconclusive superiority results against thresholding, and its external verdict interval extends below the prespecified non-inferiority margin. Together, these results show why policy comparisons should report what retrieval makes available, how much evidence a selector returns, and how those selections affect verdicts.}
+\abstract{A fact-checking system needs to pick out evidence in support of its judgment within a reasonable review budget. We compare fixed selection and adaptive selection policies for matched retrieval and scoring on two development benchmarks. For MOCHEG, calibrated expected-F1 returns 3.61 items/claim at 0.1815 evidence F1, compared with 5.26 items at 0.1864 evidence F1 for thresholding. The ranked pool on AVerImaTeC does not include any of the annotated source identities for 91 of 152 claims. Calibrating expected-F1 reduces the mean set from 9.93 to 3.20 items and raises exact-source F1 by 5.32 percentage points (adjusted interval [2.21, 8.85]). Recall drops under both matching criteria. Semantic recall drops from 17.03\% to 9.05\% when Gemma-3-27B evaluates the frozen text selections. The completeness-aware switch has inconclusive superiority results with respect to thresholding and an external verdict interval that extends below the prespecified non-inferiority margin. When viewed together, these results indicate why it is important to report what retrieval makes available, the number of pieces of evidence a selector returns, and the impact on verdicts.}
 
 \keywords{Multimedia information retrieval, multimodal fact-checking, evidence selection, probability calibration, expected F1}
 
@@ -42,12 +42,17 @@
 
 \input{sections/01_introduction}
 \input{sections/02_related_work}
+\FloatBarrier
 \input{sections/03_problem_and_data}
+\FloatBarrier
 \input{sections/04_method}
+\FloatBarrier
 \input{sections/05_experimental_setup}
 \input{sections/06_results}
 \input{sections/06_external_confirmation}
+\FloatBarrier
 \input{sections/07_discussion}
+\FloatBarrier
 \input{sections/08_limitations_ethics}
 \input{sections/09_conclusion}
 

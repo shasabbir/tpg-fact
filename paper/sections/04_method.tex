@@ -1,11 +1,20 @@
 \section{Method}
 \label{sec:method}
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{architecture.pdf}
+  \caption{Matched evidence-policy evaluation. Retrieval ranks are frozen before gold identifiers are joined. Solid arrows show decisions or training dependencies. Dashed arrows lead to evaluation outcomes. Gemma semantic matching is a later AVerImaTeC analysis of frozen selections. The formal tests remain sealed.}
+  \label{fig:architecture}
+\end{figure*}
+
+Figure~\ref{fig:architecture} shows where evidence retrieval, policy selection and verdict evaluation enter the workflow.
+
 \subsection{Label-Blind Retrieval and Weighted Fusion}
 
-The text branch combines BGE-M3 dense retrieval with BM25 and obtains a cross-encoder rank. The image branch uses SigLIP2 image-text similarity and dense similarity to normalized filenames. The configuration pins the model revisions.\footnote{\url{https://huggingface.co/BAAI/bge-m3}, \url{https://huggingface.co/BAAI/bge-reranker-v2-m3}, and \url{https://huggingface.co/google/siglip2-base-patch16-224}.}
+The text branch combines BGE-M3 dense retrieval and BM25 with cross-encoder ranking. The image branch uses SigLIP2 image-text similarity and dense similarity to normalized filenames. The configuration fixes the model revisions.\footnote{\url{https://huggingface.co/BAAI/bge-m3}, \url{https://huggingface.co/BAAI/bge-reranker-v2-m3}, and \url{https://huggingface.co/google/siglip2-base-patch16-224}.}
 
-Weighted rank fusion assigns candidate $c$ the score
+Weighted rank fusion scores candidate $c$ as
 \begin{equation}
 R_w(c)=\frac{w}{60+r_a(c)}+\frac{1-w}{60+r_b(c)}.
 \label{eq:weighted-rank-fusion}
@@ -14,20 +23,20 @@ For text, $r_a$ and $r_b$ are the dense-lexical fused rank and cross-encoder ran
 
 \subsection{Organizer-Store Retrieval for External Evaluation}
 
-On AVerImaTeC we normalize organizer-store text into deterministic claim-conditioned excerpts of up to 1,500 characters. Equal-weight reciprocal-rank fusion (RRF, constant 60) combines BM25 and BGE-M3, and the pinned BGE cross-encoder reranks the top 100. For candidate images, equal-weight RRF combines SigLIP2 and a BGE rank over normalized filenames. Text extracted from reverse-image-search pages remains in the text branch.
+On AVerImaTeC we normalize the organizer-store text to deterministic claim-conditioned excerpts up to 1,500 characters. Equal-weight reciprocal-rank fusion (with constant 60) combines BM25 and BGE-M3, and the pinned BGE cross-encoder reranks the top 100. Equal-weight RRF is a combination of SigLIP2 and BGE rank (over normalized filenames) for candidate images. The text branch keeps text that is copied from a reverse-image-search webpage.
 
-Each candidate identifier hashes the claim, normalized source, modality, content hash, and local ordinal. We freeze and hash up to 100 text and 20 image ranks before joining exact-source targets. All five seeds select a 50-text/10-image packet. Organizer queries partly used annotated questions when constructing the store, so coverage measures this supplied store.
+Each candidate identifier is a hash of the claim, normalized source, modality, content hash and local ordinal. We freeze and hash up to 100 text and 20 image ranks before joining exact-source targets. Each of the five seeds chooses a packet of 50 text, 10 images. Coverage is measured with respect to the supplied store, which the organizers constructed partly using annotated questions.
 
 \subsection{Membership Scorers}
 
-The membership scorer uses retrieval scores and ranks, modality, token count, available evidence count, and duplicate-group counts. With fitting-role mean $\boldsymbol\mu$ and scale $\boldsymbol s$, logistic scoring gives
+Retrieval scores and ranks, modality, token count, available evidence count and duplicate-group counts are used by the membership scorer. With fitting-role mean $\boldsymbol\mu$ and scale $\boldsymbol s$, logistic scoring gives
 
 \begin{equation}
 q_{qi}=\sigma\!\left(\mathbf{w}^{\top}
 \frac{\mathbf{x}_{qi}-\boldsymbol{\mu}}{\boldsymbol{s}}+b\right),
 \label{eq:membership-scorer}
 \end{equation}
-We compare a shared scorer, separate modality scorers, and a shared scorer with the full feature vector including cross-encoder scores. We fit $L_2$-regularized binary cross-entropy models with and without class balancing. Balancing changes the effective class prior, so we use the outputs $q_{qi}$ as ranking scores before calibration.
+We report results for a shared scorer, separate modality scorers and a shared scorer with the full feature vector, which contains cross-encoder scores. We fit $L_2$-regularized binary cross-entropy models with and without class balancing. Balancing changes the effective class prior, so we use the outputs $q_{qi}$ as ranking scores before calibration.
 
 Let $z_{qi}=\operatorname{logit}(q_{qi})$. A map $g_m$ is used to convert it to the membership probability used by the decision policy,
 \begin{equation}
@@ -38,7 +47,7 @@ We fit one map per modality on the calibration split. The candidates are identit
 
 \subsection{Evidence-Set Policies}
 
-The fixed rule takes the top $k$ (top-5 on MOCHEG). Thresholding keeps candidates with $p_{qi}\geq\tau$ up to the item cap and returns the top-ranked candidate if none qualifies. Learned count predicts a prefix length. Online Resource~1 illustrates the rules and lists the search grids.
+The top $k$ (on MOCHEG top-5) will be the fixed rule. Thresholding includes candidates at or above the probability threshold ($p_{qi}\geq\tau$) up to the item cap, and if none qualifies, it returns the top-ranked candidate. Learned count makes a prediction about the length of the prefix. Online Resource~1 illustrates the rules in Fig.~A5 and lists the search grids.
 
 \subsubsection{Expected-F1 decoding}
 We rank candidates by calibrated probability. Let $Y_q$ be the random subset of relevant items in the packet under independent Bernoulli membership with probabilities $p_{q,1:m_q}$. For a nonempty packet of size $m_q$, the selected size is
@@ -54,11 +63,11 @@ U_q(k)=\mathbb{E}\!\left[
 \;\middle|\;p_{q,1:m_q}\right],
 \label{eq:expected-f1-utility}
 \end{equation}
-Here $T_{q,k}$ and $R_{q,k}$ count relevant items within and beyond the prefix. Two Poisson-binomial recurrences compute their distributions and the expectation. Ties favor the shorter prefix. The ablations subtract a size penalty $\lambda k$ and optionally a same-source redundancy penalty $\gamma R(S_{q,k})$. Online Resource~1 gives the penalty ranges.
+Here $T_{q,k}$ and $R_{q,k}$ count relevant items within and beyond the prefix. Two Poisson-binomial recurrences compute these distributions and the expected F1. Ties favor the shorter prefix. The ablations subtract a size penalty $\lambda k$ and optionally a same-source redundancy penalty $\gamma R(S_{q,k})$. Online Resource~1 gives the penalty ranges.
 
 \subsection{Packet-Completeness-Aware Switching}
 
-The diagnostic results motivate a logistic estimate of $I(G_q\subseteq C_q)$. It uses ten features derived from candidate probabilities, modality, rank agreement, and the set sizes under thresholding and expected-F1. Standardization and $L_2$ fitting use fitting claims. Model-selection claims determine the cutoff.
+The results of the diagnosis lead to an estimated probability, using logistic analysis, that the packet contains all gold items, $I(G_q\subseteq C_q)$. It adopts 10 features obtained from candidate probabilities, modality, rank agreement and thresholding and expected-F1 set sizes. Standardisation and $L_2$ fitting use the fitting claims. The cutoff is decided by model-selection claims.
 
 For an estimated packet-completeness probability $h_q$, the switch returns
 \begin{equation}
@@ -73,10 +82,10 @@ All five MOCHEG partitions select $\eta=0.50$. At evaluation the switch uses the
 
 \subsection{External Refitting}
 
-On AVerImaTeC we refit each component using the training roles. The balanced scorer uses up to 40 deterministic negatives per fitting claim. The completeness model uses calibration-role claims, and model-selection claims determine its cutoff. The ten-item cap applies to all external policies. Within each benchmark the policies share retrieval and scorer outputs. The uncalibrated variant applies expected-F1 to raw scores.
+On AVerImaTeC we refit every part using the training roles. The balanced scorer can get up to 40 deterministic negatives per fitting claim. The completeness model is based on claims of the calibration role and the cutoff is decided by the model-selection claims. All external policies have a 10-item cap. Policies share retrieval and scorer outputs within each benchmark. The uncalibrated one applies expected-F1 to the raw scores.
 
 \subsection{Shared Verifier}
 
-The verifier isolates the verdict effect of the evidence sets under a common architecture, training set, features, and optimizer. On MOCHEG the primary two-layer multilayer perceptron (MLP) uses 64 ReLU hidden units, inverse-frequency class weights, and 300 full-batch Adam epochs with learning rate 0.01 and $L_2$ coefficient 0.001. Training uses unique fixed, threshold, and expected-F1 sets from fitting claims. Logistic regression is the capacity control. We compare threshold and switch evidence on 1,490 shared validation claims over five seeds.
+The verifier implements a common architecture, training set, features and optimizer to isolate the verdict effect of the evidence sets. On MOCHEG, the primary two-layer multilayer perceptron (MLP) uses 64 ReLU hidden units, inverse-frequency class weights, 300 full-batch Adam epochs, a learning rate of 0.01 and an $L_2$ coefficient of 0.001. Training is done with the unique fixed, threshold and expected-F1 sets generated for fitting claims. The capacity control used is logistic regression. The results of this comparison between threshold and switch evidence on 1,490 shared validation claims over five seeds are shown.
 
-For AVerImaTeC the four-class MLP uses one 64-unit ReLU layer and 400 deterministic full-batch optimization steps with the same learning rate, class weighting, and $L_2$ coefficient. Balanced multinomial logistic regression is the capacity control. Features summarize candidate means, maxima and standard deviations, set size, modality fractions, and distinct-domain count. We compute verdicts for the frozen fixed-policy export using the already fitted verifier. Both benchmarks use a macro-F1 non-inferiority margin of $-0.01$.
+On AVerImaTeC, the four-class MLP is trained with a single 64-unit ReLU layer, and 400 deterministic full-batch optimization steps with the same learning rate, class weighting and $L_2$ coefficient. The capacity control is balanced multinomial logistic regression. Features summarise the candidate means, maxima and standard deviations, size of the set, modality fractions and number of distinct domains. We use the already fitted verifier to compute verdicts for the frozen fixed-policy export. Both benchmarks use a macro-F1 non-inferiority margin of $-0.01$.
