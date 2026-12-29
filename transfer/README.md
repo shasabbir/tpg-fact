@@ -21,11 +21,18 @@ python transfer/restore.py --verify
 
 ## Restore the complete local record
 
-Copy **PC_Transfer_Extra.zip** (1,186,344,930 bytes) from the old PC to the new clone's root via private storage. Keep the ZIP intact. This separate file contains the remaining run records, raw source text, reference images, model-generated reference statements, logs, official exports, MOCHEG processed inputs and embedding cache, and AVerImaTeC annotations. It is excluded from Git. You can run `Get-FileHash PC_Transfer_Extra.zip` after copying and check for `7f7f18826739c86f9bff2b451217389dd62b6694c833833acf7ec60e1b4511e6`. With the ZIP in place, run the following command.
+The private archive contains the remaining run records, raw source text, reference images, model-generated reference statements, logs, official exports, MOCHEG processed inputs and embedding cache, and AVerImaTeC annotations.
+
+Copy the **PC_Transfer_Extra_parts** folder via private storage into the new clone's root. Keep all six pieces (`PC_Transfer_Extra.zip.001` through `.006`) in that folder with their original names. Run the following commands from the clone's root in PowerShell after installing `zstandard` as above.
 
 ~~~powershell
+python transfer/join_extra.py PC_Transfer_Extra_parts
 python transfer/restore.py --extra PC_Transfer_Extra.zip
 ~~~
+
+The first command writes `PC_Transfer_Extra.zip` and checks its SHA-256 hash. The second decompresses the public and private records into their original paths. If the first command reports a checksum mismatch, use `Get-FileHash PC_Transfer_Extra_parts/*.zip.*` and compare the results with `SHA256SUMS.txt` in the parts folder. Allow an extra 1.2 GB of free space while keeping both the pieces and the rejoined ZIP.
+
+If you copied the original **PC_Transfer_Extra.zip** (1,186,344,930 bytes) instead of the pieces, put it in the clone's root and run only the restore command. Its SHA-256 hash is `7f7f18826739c86f9bff2b451217389dd62b6694c833833acf7ec60e1b4511e6`.
 
 Together the two archives restore every file from experiments/outputs, tmp/averimatec-semantic-full and tmp/averimatec-semantic-pilot. The main run includes 3,800 cases, 1,318 distinct Gemma judgments and 152 reference checkpoints. The archive also preserves older trials, partial runs and clean reruns under their original names. The paper uses the publication_confirmation and external_confirmation results.
 
