@@ -45,6 +45,7 @@ paper/paper.pdf
 paper/supplement.pdf
 
 # Local temporary files
+~$*
 tmp/
 *.zip
 *.bundle

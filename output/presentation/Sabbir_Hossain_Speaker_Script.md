@@ -5,56 +5,58 @@
 Sabbir Hossain  
 ID 26-94030-1
 
-**Target time: 7 minutes 30 seconds**
+**Target finish: 7:40. Hard stop: 8:00.**
 
-## Slide 1 — Title and opening (0:00–0:32)
+Timing checkpoints include time to point to charts and change slides. Aim to start Slide 6 by 3:59 and the closing slide by 6:45.
 
-Good morning. I’m Sabbir Hossain, and my ID is 26-94030-1. This study asks how a fact-checking system can give people a short list of evidence they can actually review. We tested different ways of choosing that list. I’ll show where the evidence gets lost, when a shorter list works well, and what happens when we check the verdict separately.
+## Slide 1 — Title and opening (0:00–0:29)
 
-## Slide 2 — Why fact-checkers need a short evidence list (0:32–1:26)
+Good morning. I’m Sabbir Hossain, and my ID is 26-94030-1. My study asks how a fact-checking system can give a reviewer a short, useful evidence list. I’ll explain how we compared the selection rules, where evidence went missing, and what we learned about shorter lists.
 
-Imagine a post that says a flood photo was taken today. To check it, I might need the original photo and a page that tells me when and where it appeared. If the system never pulls up that page, changing the selection rule can’t bring it back. And even when the right page appears, the short excerpt might leave out the date that settles the claim.
+## Slide 2 — Why fact-checkers need a short evidence list (0:29–1:19)
 
-That is why we studied the evidence list itself. A reviewer needs enough useful material to check a verdict, and every extra item takes time to review. We wanted to see where a more flexible selection rule could help.
+Imagine a post that says a flood photo was taken today. To check it, a reviewer might need the original photo and a page that establishes its date. If retrieval misses that page, the selection rule can’t recover it. Even when the right page appears, the selected excerpt might omit the date.
 
-## Slide 3 — Same candidates, different selection rules (1:26–2:28)
+We studied this step because a verdict should come with evidence people can inspect. Each extra item takes time to review, so we wanted to see when a shorter list could still be useful.
 
-Here’s how we made the comparison fair. We first retrieved a list of candidate text and images for each claim. Within each comparison, every rule started with that same list. Next, we scored the candidates. Calibration adjusts those scores so they can better reflect how likely each item is to match the annotated evidence.
+## Slide 3 — Same candidates, different selection rules (1:19–2:19)
 
-We compared a fixed number of items with a score cutoff and a method called expected F1. Expected F1 looks at different lengths of the ranked list and picks the length with the best estimated balance of precision and recall. We also tested a switch between it and thresholding. Finally, we used the same verifier for the verdict comparison. We evaluated both benchmarks on development data, with the formal test sets kept sealed.
+We first retrieved candidate text and images for each claim. Every selection rule started from the same candidates. Calibration adjusted their scores to better reflect how likely each item was to match the annotated evidence.
 
-## Slide 4 — Retrieval set the ceiling (2:28–3:20)
+We compared a fixed number of items, a score cutoff, and expected F1. Expected F1 tries different lengths of the ranked list and chooses the length with the best estimated balance of precision and recall. We also tested a switch between expected F1 and thresholding. A shared verifier let us compare the verdicts separately. We used development data from MOCHEG and AVerImaTeC and kept both formal test sets sealed.
 
-Before looking at the selection rules, we checked which evidence was available in the first place. On AVerImaTeC, ninety-one of the one hundred and fifty-two claims had none of their annotated sources in the ranked pool. Forty-two had some, and only nineteen had all of them. So for around six in ten claims, every selector started with zero exact-source recall available.
+## Slide 4 — Retrieval set the ceiling (2:19–3:07)
 
-We also found that a modest reranking change on MOCHEG raised the best exact evidence F1 possible from those packets, from about point four two nine to point four three five. Measuring that ceiling tells us where retrieval improvement is needed before we change the selector.
+Before comparing selectors, we checked which sources were available. On AVerImaTeC, ninety-one of the one hundred and fifty-two claims had none of their annotated sources in the ranked pool. That’s about six in ten claims. Only nineteen had all their annotated sources available.
 
-## Slide 5 — Nearly the same F1 with 31% fewer items (3:20–4:11)
+On MOCHEG, a small change to retrieval ranking raised the best evidence F1 possible from the candidate lists, as shown on the right. Measuring this ceiling helps us see which losses happen before selection begins.
 
-On MOCHEG, calibrated expected F1 returned about three point six items per claim. Thresholding returned about five point three. That’s roughly thirty-one percent fewer items for someone to review.
+## Slide 5 — Nearly the same F1 with 31% fewer items (3:07–3:59)
 
-The evidence F1 scores were close. Thresholding reached eighteen point six four on a hundred-point scale, and expected F1 reached eighteen point one five. Thresholding had a small lead on that measure. Expected F1 also improved on the fixed top-five rule by about one F1 point. So this gives us a practical choice. If a reviewer has a tight budget, expected F1 can shorten the list while keeping most of the evidence score.
+On MOCHEG, calibrated expected F1 returned about three point six items per claim. Thresholding returned about five point three. That gives the reviewer thirty-one percent fewer items to inspect.
 
-## Slide 6 — Calibration improved the shorter list (4:11–5:06)
+The evidence F1 scores were close. Thresholding reached about eighteen point six on a hundred-point scale, and expected F1 reached about eighteen point two. Expected F1 also beat the fixed top-five rule by about one F1 point. This is a practical option when a reviewer wants a shorter list and can accept a small evidence-score cost.
 
-On the second benchmark, we compared expected F1 using raw scores with the same rule using calibrated scores. The raw version returned almost ten items per claim. After calibration, that fell to just over three. At the same time, its exact-source F1 rose from just under five to a little over ten on the hundred-point scale.
+## Slide 6 — Calibration improved the shorter list (3:59–4:54)
 
-That is an improvement of five point three two percentage points. The adjusted interval stays above zero, from two point two one to eight point eight five points. This was the clearest result in the AVerImaTeC comparison. It shows that how we score the candidates changes both the size of the returned list and how closely it matches the annotated sources.
+On AVerImaTeC, we compared the same expected F1 rule before and after calibration. The returned list fell from nearly ten items per claim to just over three. At the same time, exact-source F1 rose from just under five to just over ten on a hundred-point scale.
 
-## Slide 7 — Smaller sets missed more reference evidence (5:06–6:02)
+That’s a gain of five point three two percentage points, and the adjusted interval stays above zero. This is the clearest result on the second benchmark. Adjusting the candidate scores changed both the size of the list and how well it matched the annotated sources.
 
-Exact-source matching gives credit for returning the annotated source. In practice, a different article can report the same fact. So we also used Gemma to compare what the selected excerpts actually said with the annotated reference evidence.
+## Slide 7 — Smaller sets missed more reference evidence (4:54–5:52)
 
-After calibration, a larger share of the returned evidence matched the references, so precision went up. But we recovered a smaller share of all the reference evidence, so recall fell from about seventeen percent to nine percent. We also found semantic matches in five hundred and twenty-five outputs that shared no exact sources with the annotations. That is a reason to report both views. The semantic check used a single automated judge, and the selected evidence in that evaluation was all text.
+A different article can report the same fact as an annotated source. So we also used Gemma to compare the selected excerpts with the reference evidence by meaning.
 
-## Slide 8 — The switch led on MOCHEG evidence F1 (6:02–6:50)
+After calibration, a larger share of the returned evidence matched, so precision rose. But the shorter lists covered less of the reference evidence, and recall fell from about seventeen percent to nine percent. As the figure on the right shows, the judge sometimes found a match even when there was no exact source overlap. This check used one automated judge, and the selections it assessed were all text.
 
-The switch tries to choose between thresholding and expected F1 by estimating whether the candidate list covers the evidence. On MOCHEG it had the highest average evidence score. The lead was small, and our comparison did not establish that it was better than thresholding.
+## Slide 8 — The switch led on MOCHEG evidence F1 (5:52–6:45)
 
-We also checked the verdict separately. On AVerImaTeC, the difference was too uncertain to establish that the switch preserved verdict performance within our chosen margin. This matters because evidence selection and verdict quality answer different questions. We can show where the selection rule looks promising and still check whether that improvement carries through to the final decision.
+The switch estimates whether the candidate list covers the evidence, then picks thresholding or expected F1. It had the highest average evidence F1 on MOCHEG. The lead was small, so the comparison did not establish superiority over thresholding.
 
-## Slide 9 — Report the evidence behind the verdict (6:50–7:30)
+On AVerImaTeC, we checked whether the switch preserved verdict performance within our chosen margin. The results were too uncertain to establish that. This is why we checked verdicts separately. A gain on evidence matching can matter, and we still need to see whether it helps the final decision.
 
-The main contribution is a clearer way to evaluate evidence selection. We can ask which evidence the system could reach, how many items it asked someone to review, and how well those items supported the final verdict.
+## Slide 9 — Report the evidence behind the verdict (6:45–7:40)
 
-The strongest practical result is that calibration can make expected F1 more selective. On MOCHEG it offered a shorter list with a small F1 cost relative to thresholding. On AVerImaTeC it improved exact-source F1 relative to raw scores, while semantic recall fell. Reporting all of that together gives a reviewer a much clearer picture. Thank you.
+The main contribution is a clearer way to evaluate evidence selection. First, check what retrieval made available. Then ask how many items the reviewer had to inspect and how well those items supported a verdict.
+
+Our results give two useful examples. Expected F1 offered a shorter list on MOCHEG at a small evidence F1 cost. On AVerImaTeC, calibration made the list shorter and improved exact-source matching, while semantic recall fell. Reporting those measures together makes the trade-off clear. Thank you.
