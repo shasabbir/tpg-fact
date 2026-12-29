@@ -21,9 +21,11 @@ python transfer/restore.py --verify
 
 ## Restore the complete local record
 
-The private archive contains the remaining run records, raw source text, reference images, model-generated reference statements, logs, official exports, MOCHEG processed inputs and embedding cache, and AVerImaTeC annotations.
+The supplementary archive contains the remaining run records, raw source text, reference images, model-generated reference statements, logs, official exports, MOCHEG processed inputs and embedding cache, and AVerImaTeC annotations.
 
-Copy the **PC_Transfer_Extra_parts** folder via private storage into the new clone's root. Keep all six pieces (`PC_Transfer_Extra.zip.001` through `.006`) in that folder with their original names. Run the following commands from the clone's root in PowerShell after installing `zstandard` as above.
+Create a **PC_Transfer_Extra_parts** folder in the new clone's root. Download all six pieces (`PC_Transfer_Extra.zip.001` through `.006`) and `SHA256SUMS.txt` into it, keeping the original filenames. [PC transfer release](https://github.com/shasabbir/tpg-fact/releases/tag/pc-transfer-v1)
+
+Run the following commands from the clone's root in PowerShell after installing `zstandard` as above.
 
 ~~~powershell
 python transfer/join_extra.py PC_Transfer_Extra_parts
