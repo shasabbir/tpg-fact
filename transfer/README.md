@@ -21,7 +21,7 @@ python transfer/restore.py --verify
 
 ## Restore the complete local record
 
-Copy **PC_Transfer_Extra.zip** from the old PC to the new clone's root via private storage. Keep the ZIP intact. This separate file contains the remaining run records, raw source text, reference images, model-generated reference statements, logs, official exports, MOCHEG processed inputs and embedding cache, and AVerImaTeC annotations. It is excluded from Git. With the ZIP in place, use this command instead of the basic restore command.
+Copy **PC_Transfer_Extra.zip** (1,186,344,930 bytes) from the old PC to the new clone's root via private storage. Keep the ZIP intact. This separate file contains the remaining run records, raw source text, reference images, model-generated reference statements, logs, official exports, MOCHEG processed inputs and embedding cache, and AVerImaTeC annotations. It is excluded from Git. You can run `Get-FileHash PC_Transfer_Extra.zip` after copying and check for `7f7f18826739c86f9bff2b451217389dd62b6694c833833acf7ec60e1b4511e6`. With the ZIP in place, run the following command.
 
 ~~~powershell
 python transfer/restore.py --extra PC_Transfer_Extra.zip

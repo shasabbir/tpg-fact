@@ -1,0 +1,28 @@
+# Preserve the bytes recorded in the PC transfer manifest.
+transfer/results/*.zst -text
+experiments/outputs/.gitkeep text eol=crlf
+experiments/outputs/external_confirmation/averimatec/access_audit.json text eol=crlf
+experiments/outputs/external_confirmation/averimatec/locked_development/claim_records.jsonl text eol=lf
+experiments/outputs/external_confirmation/averimatec/locked_development/summary.json text eol=crlf
+experiments/outputs/external_confirmation/averimatec/prepared_train/claim_audit.jsonl text eol=lf
+experiments/outputs/external_confirmation/averimatec/prepared_train/preparation.audit.json text eol=crlf
+experiments/outputs/external_confirmation/averimatec/prepared_train/reachability.audit.json text eol=crlf
+experiments/outputs/external_confirmation/averimatec/prepared_train/reachability.claims.jsonl text eol=lf
+experiments/outputs/external_confirmation/averimatec/prepared_validation/claim_audit.jsonl text eol=lf
+experiments/outputs/external_confirmation/averimatec/prepared_validation/preparation.audit.json text eol=crlf
+experiments/outputs/external_confirmation/averimatec/prepared_validation/reachability.audit.json text eol=crlf
+experiments/outputs/external_confirmation/averimatec/prepared_validation/reachability.claims.jsonl text eol=lf
+experiments/outputs/external_confirmation/averimatec/reporting/external_results.json text eol=crlf
+experiments/outputs/external_confirmation/averimatec/reporting/external_results.tex text eol=crlf
+experiments/outputs/external_confirmation/averimatec/reporting/reporting.audit.json text eol=crlf
+experiments/outputs/external_confirmation/averimatec/reporting/selector_results.csv text eol=crlf
+experiments/outputs/external_confirmation/averimatec/reporting/verifier_results.csv text eol=crlf
+experiments/outputs/external_confirmation/averimatec/train_only.freeze.json text eol=crlf
+experiments/outputs/mocheg/reporting/calibration_by_seed.csv text eol=crlf
+experiments/outputs/mocheg/reporting/descriptive_subgroups.csv text eol=crlf
+experiments/outputs/mocheg/reporting/paired_effects.csv text eol=crlf
+experiments/outputs/mocheg/reporting/results_expansion.json text eol=crlf
+experiments/outputs/mocheg/reporting/selector_by_seed.csv text eol=crlf
+experiments/outputs/mocheg/reporting/selector_method_means.csv text eol=crlf
+experiments/outputs/mocheg/reporting/verifier_by_seed.csv text eol=crlf
+experiments/outputs/mocheg/reporting/verifier_method_means.csv text eol=crlf
